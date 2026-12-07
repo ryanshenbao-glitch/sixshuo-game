@@ -261,13 +261,13 @@ body.talk #jBtn,body.talk #vBtn{display:none!important}
   </div>
   <div class="bub" id="waitBub" hidden><span id="waitTxt"></span><button id="skipWait">不等了</button></div>
   <div class="bub" id="toast" hidden></div>
-  <div class="bub" id="prompt" hidden><span class="abtn">A</span><span id="promptTxt"></span></div>
+  <div class="bub" id="prompt" hidden><span class="abtn">E</span><span id="promptTxt"></span></div>
   <div id="banner"><small id="bnTop"></small><b id="bnBig"></b></div>
   <div class="bub" id="keys" hidden><kbd>WASD</kbd> 走 · <kbd>Shift</kbd> 跑 · <kbd>空白</kbd> 跳 · 滑鼠 轉視角 · <kbd>E</kbd> 對話 · <kbd>V</kbd> 視角 · <kbd>Tab</kbd> 手機 · <kbd>C</kbd> 事件卡 · <kbd>Esc</kbd> 放開滑鼠</div>
   <div id="choices" hidden></div>
   <div id="dside" hidden></div><div id="dlg" hidden role="dialog" aria-live="polite"><div id="dlgName"></div><button id="dlgSkip" hidden>略過</button><div id="dlgText"></div><div id="dlgCaret" hidden></div></div>
   <div id="joy" hidden><div id="knob"></div></div>
-  <button id="aBtn" hidden aria-label="對話">A</button>
+  <button id="aBtn" hidden aria-label="對話">E</button>
   <button id="jBtn" class="tb" hidden aria-label="跳">跳</button>
   <button id="vBtn" class="tb" hidden aria-label="切換視角">視角</button>
   <div class="bub" id="lookHint" hidden>點一下畫面，用滑鼠轉視角</div>
@@ -809,10 +809,10 @@ function guardBoardTex(head,col,ctx,main,dim){
   rr(x,10,10,620,500,20);x.fillStyle='#fffdf7';x.fill();
   rr(x,10,10,620,100,20);x.fillStyle=col;x.fill();x.fillRect(10,66,620,44);
   x.fillStyle='#fff';x.font='900 64px '+SF;x.textBaseline='middle';x.textAlign='left';x.fillText(head,32,62);
-  let y=160;x.font='700 36px '+NF;x.fillStyle='#6e7380';for(const l of wrap(x,ctx,576).slice(0,2)){x.fillText(l,32,y);y+=46;}y+=10;
-  let fs=80;x.font='900 '+fs+'px '+NF;let ls=wrap(x,main,580);
-  for(const f of [72,64,56,48,40]){if(ls.length*fs*1.24<=512-y)break;fs=f;x.font='900 '+fs+'px '+NF;ls=wrap(x,main,580);}
-  x.fillStyle=dim?'#a8a296':'#1d2233';y+=6;for(const l of ls.slice(0,8)){x.fillText(l,30,y);y+=fs*1.24;}
+  let y=172;
+  let fs=62;x.font='900 '+fs+'px '+NF;let ls=wrap(x,main,580);
+  for(const f of [56,50,44,40,36]){if(ls.length*fs*1.24<=512-y)break;fs=f;x.font='900 '+fs+'px '+NF;ls=wrap(x,main,580);}
+  ls=ls.slice(0,8);x.fillStyle=dim?'#a8a296':'#1d2233';y=110+Math.max(0,(400-ls.length*fs*1.24)/2)+fs*0.62;for(const l of ls){x.fillText(l,30,y);y+=fs*1.24;}
   const t=new THREE.CanvasTexture(c);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;}
 function buildGuardBoards(){NPCS.filter(n=>n.kind==='shuo').forEach(n=>{
   const a=Math.atan2(n.pos.x,n.pos.z-GR.cz),bx=Math.sin(a)*GR.br,bz=GR.cz+Math.cos(a)*GR.br;
@@ -822,11 +822,30 @@ function buildGuardBoards(){NPCS.filter(n=>n.kind==='shuo').forEach(n=>{
   const back=new THREE.Mesh(new THREE.BoxGeometry(4.58,3.75,0.1),M('#c9ccc8'));back.position.y=4.9;g.add(back);
   [-2.18,2.18].forEach(px=>{const q=new THREE.Mesh(new THREE.BoxGeometry(0.14,6.8,0.14),M('#9aa3ad'));q.position.set(px,3.4,-0.02);g.add(q);});
   g.visible=false;scene.add(g);const col={x:999,z:999,r:1.2};colliders.push(col);n.gb={g,mat,col,key:'',bx,bz};});}
+/* 處境漂浮牌：一塊，飄在你正看著的那面看板上方 */
+let ctxFloat=null;
+function ctxFloatTex(txt){const NF='"Noto Sans TC","PingFang TC",sans-serif';
+  const m=document.createElement('canvas').getContext('2d');m.font='700 40px '+NF;const ls=wrap(m,txt,860).slice(0,3);const H2=96+ls.length*54;
+  return {h:H2,t:canvasTex(960,H2,(x,W)=>{rr(x,6,10,W-12,H2-16,30);x.fillStyle='rgba(60,50,35,.22)';x.fill();rr(x,6,4,W-12,H2-16,30);x.fillStyle='#fffdf7';x.fill();
+    x.lineWidth=5;x.strokeStyle='#20b2a4';x.stroke();x.textBaseline='middle';x.textAlign='left';
+    x.font='900 34px '+NF;x.fillStyle='#20b2a4';x.fillText('你的處境',44,48);
+    x.font='700 40px '+NF;x.fillStyle='#1d2233';let y=104;for(const l of ls){x.fillText(l,44,y);y+=54;}})};}
+function setCtxFloat(txt){
+  if(!ctxFloat){ctxFloat=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,transparent:true}));ctxFloat.renderOrder=9;ctxFloat.visible=false;ctxFloat.userData={key:'',x:0,z:GR.cz};scene.add(ctxFloat);}
+  if(!txt){ctxFloat.visible=false;return;}
+  if(ctxFloat.userData.key!==txt){ctxFloat.userData.key=txt;const o=ctxFloatTex(txt);if(ctxFloat.material.map)ctxFloat.material.map.dispose();ctxFloat.material.map=o.t;ctxFloat.material.needsUpdate=true;ctxFloat.scale.set(6.4,6.4*o.h/960,1);}
+  ctxFloat.visible=true;}
+function stepCtxFloat(dt,t){if(!ctxFloat||!ctxFloat.userData.key)return;
+  const near=Math.hypot(P.x,P.z-GR.cz)<GR.br+4;const on=near&&NPCS.some(n=>n.gb&&n.gb.g.visible);ctxFloat.visible=on;if(!on)return;
+  camera.getWorldDirection(_v2);let fx=_v2.x,fz=_v2.z;const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;
+  const u=ctxFloat.userData,tx=fx*GR.br*0.85,tz=GR.cz+fz*GR.br*0.85,k=Math.min(1,dt*4);u.x+=(tx-u.x)*k;u.z+=(tz-u.z)*k;
+  ctxFloat.position.set(u.x,H(u.x,u.z)+8.4+Math.sin(t*1.6)*0.12,u.z);}
 function refreshGuardBoards(rd){NPCS.filter(n=>n.kind==='shuo'&&n.gb).forEach(n=>{const v=n.ch.root.visible&&!!rd&&rd.type==='risk'&&!!S.co;
   n.gb.g.visible=v;n.gb.col.x=v?n.gb.bx:999;n.gb.col.z=v?n.gb.bz:999;if(!v)return;
   const d=rd.data[S.co],o=d.opts[n.k],gone=S.removed.includes(n.k),key=S.round+'|'+S.co+'|'+n.k+'|'+gone;
-  if(n.gb.key!==key){n.gb.key=key;n.gb.mat.map.dispose();n.gb.mat.map=guardBoardTex(gone?o.s+'（已刪除）':o.s,gone?'#b9b2a1':TH[o.s].color,d.ctx?'你的處境：'+d.ctx:'你的公司：'+COMP[CI[S.co]].name,o.a,gone);n.gb.mat.needsUpdate=true;}
-  if(n.lb)n.lb.visible=false;});}
+  if(n.gb.key!==key){n.gb.key=key;n.gb.mat.map.dispose();n.gb.mat.map=guardBoardTex(gone?o.s+'（已刪除）':o.s,gone?'#b9b2a1':TH[o.s].color,'',o.a,gone);n.gb.mat.needsUpdate=true;}
+  if(n.lb)n.lb.visible=false;});
+  const on=!!rd&&rd.type==='risk'&&!!S.co&&!!rd.data[S.co];setCtxFloat(on?(rd.data[S.co].ctx||'你的公司：'+COMP[CI[S.co]].name):'');}
 
 /* 玩家與其他真人 */
 const P={x:0,z:13,y:0,vy:0,ry:Math.PI,tx:null,tz:null,goNpc:null,run:false};
@@ -1095,7 +1114,7 @@ function startGame(resumed){
   if(!resumed)welcome();else beginRound();
 }
 async function welcome(){S.phase='intro';refreshWorld();FX.focus={x:-1.5,z:-5};
-  await talk('主持人 阿綠',HOSTC,[`歡迎來到 AI 園區小島，${S.nick}！我是主持人阿綠。`,`你代表「${coOf(S.co).name}」，手上有 6 資本、0 策略分。接下來八回合，每回合開始我都會在這裡宣布事件。`,`你的初始優勢是「${ADV[S.co].name}」：${ADV[S.co].text}全場只能用 1 次，時機到了我會問你。`,'WASD 走路、Shift 跑、空白鍵跳；點一下畫面就能用滑鼠轉視角，V 切換第一／第三人稱。走到人旁邊按 E（手機按 A）就能對話。','島上不只這座廣場：沿著小路可以走到幸福社區、AI 科技園區、綠能海岸和水源山丘。每個區域都有傳送信標，手機地圖也能直接傳送。','廣場上的規則布告欄隨時可以看，思華老師也在旁邊。卡住的時候可以請教他，不過他只會問問題，不會直接告訴你答案。']);
+  await talk('主持人 阿綠',HOSTC,[`歡迎來到 AI 園區小島，${S.nick}！我是主持人阿綠。`,`你代表「${coOf(S.co).name}」，手上有 6 資本、0 策略分。接下來八回合，每回合開始我都會在這裡宣布事件。`,`你的初始優勢是「${ADV[S.co].name}」：${ADV[S.co].text}全場只能用 1 次，時機到了我會問你。`,'WASD 走路、Shift 跑、空白鍵跳；點一下畫面就能用滑鼠轉視角，V 切換第一／第三人稱。走到人旁邊按 E（手機也是按 E）就能對話。','島上不只這座廣場：沿著小路可以走到幸福社區、AI 科技園區、綠能海岸和水源山丘。每個區域都有傳送信標，手機地圖也能直接傳送。','廣場上的規則布告欄隨時可以看，思華老師也在旁邊。卡住的時候可以請教他，不過他只會問問題，不會直接告訴你答案。']);
   beginRound();}
 
 let film=null;
@@ -1969,7 +1988,7 @@ function loop(){
   for(const k in FX.houseBang){const b=FX.houseBang[k];if(b.visible)b.position.y=9.6+Math.abs(Math.sin(t*3))*0.4;}
   ROTORS.forEach((r,i)=>{r.rotation.z=t*(1.1+i*0.07);});
   BEACONS.forEach(b=>{b.cr.rotation.y=t*1.2;b.cr.position.y=b.y+2.2+Math.sin(t*2)*0.2;b.ring.position.y=b.cr.position.y;b.ring.scale.setScalar(1+Math.sin(t*2)*0.06);});
-  stepCamera(dt,t);pubPos2(t);
+  stepCamera(dt,t);stepCtxFloat(dt,t);pubPos2(t);
   if(S.phase!=='lobby'&&!uiBusy&&!overlayOpen()){const n=nearest();if(n!==promptNpc){promptNpc=n;$('prompt').hidden=!n;if(n){const act=activeNpc(n);
       $('promptTxt').textContent=n.kind==='house'?(n.co===S.co?'你的公司':act?`拜訪 ${n.name}（邀請合作）`:`看看 ${n.name}`):n.kind==='shuo'?`和 ${ROUNDS[S.round].data[S.co].opts[n.k].s}守護者 說話`:n.kind==='plan'?`聽 方案${'AB'[n.pk]} 的介紹`:
         n.kind==='prof'?'請教 思華老師':n.kind==='board'?'看 規則布告欄':n.kind==='beacon'?'使用 傳送信標':n.kind==='folk'?`和 ${n.name} 聊聊`:'和 主持人 說話';}}}
