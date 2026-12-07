@@ -261,13 +261,13 @@ body.talk #jBtn,body.talk #vBtn{display:none!important}
   </div>
   <div class="bub" id="waitBub" hidden><span id="waitTxt"></span><button id="skipWait">不等了</button></div>
   <div class="bub" id="toast" hidden></div>
-  <div class="bub" id="prompt" hidden><span class="abtn">A</span><span id="promptTxt"></span></div>
+  <div class="bub" id="prompt" hidden><span class="abtn">E</span><span id="promptTxt"></span></div>
   <div id="banner"><small id="bnTop"></small><b id="bnBig"></b></div>
   <div class="bub" id="keys" hidden><kbd>WASD</kbd> 走 · <kbd>Shift</kbd> 跑 · <kbd>空白</kbd> 跳 · 滑鼠 轉視角 · <kbd>E</kbd> 對話 · <kbd>V</kbd> 視角 · <kbd>Tab</kbd> 手機 · <kbd>C</kbd> 事件卡 · <kbd>Esc</kbd> 放開滑鼠</div>
   <div id="choices" hidden></div>
   <div id="dside" hidden></div><div id="dlg" hidden role="dialog" aria-live="polite"><div id="dlgName"></div><button id="dlgSkip" hidden>略過</button><div id="dlgText"></div><div id="dlgCaret" hidden></div></div>
   <div id="joy" hidden><div id="knob"></div></div>
-  <button id="aBtn" hidden aria-label="對話">A</button>
+  <button id="aBtn" hidden aria-label="對話">E</button>
   <button id="jBtn" class="tb" hidden aria-label="跳">跳</button>
   <button id="vBtn" class="tb" hidden aria-label="切換視角">視角</button>
   <div class="bub" id="lookHint" hidden>點一下畫面，用滑鼠轉視角</div>
@@ -1095,7 +1095,7 @@ function startGame(resumed){
   if(!resumed)welcome();else beginRound();
 }
 async function welcome(){S.phase='intro';refreshWorld();FX.focus={x:-1.5,z:-5};
-  await talk('主持人 阿綠',HOSTC,[`歡迎來到 AI 園區小島，${S.nick}！我是主持人阿綠。`,`你代表「${coOf(S.co).name}」，手上有 6 資本、0 策略分。接下來八回合，每回合開始我都會在這裡宣布事件。`,`你的初始優勢是「${ADV[S.co].name}」：${ADV[S.co].text}全場只能用 1 次，時機到了我會問你。`,'WASD 走路、Shift 跑、空白鍵跳；點一下畫面就能用滑鼠轉視角，V 切換第一／第三人稱。走到人旁邊按 E（手機按 A）就能對話。','島上不只這座廣場：沿著小路可以走到幸福社區、AI 科技園區、綠能海岸和水源山丘。每個區域都有傳送信標，手機地圖也能直接傳送。','廣場上的規則布告欄隨時可以看，思華老師也在旁邊。卡住的時候可以請教他，不過他只會問問題，不會直接告訴你答案。']);
+  await talk('主持人 阿綠',HOSTC,[`歡迎來到 AI 園區小島，${S.nick}！我是主持人阿綠。`,`你代表「${coOf(S.co).name}」，手上有 6 資本、0 策略分。接下來八回合，每回合開始我都會在這裡宣布事件。`,`你的初始優勢是「${ADV[S.co].name}」：${ADV[S.co].text}全場只能用 1 次，時機到了我會問你。`,'WASD 走路、Shift 跑、空白鍵跳；點一下畫面就能用滑鼠轉視角，V 切換第一／第三人稱。走到人旁邊按 E（手機也是按 E）就能對話。','島上不只這座廣場：沿著小路可以走到幸福社區、AI 科技園區、綠能海岸和水源山丘。每個區域都有傳送信標，手機地圖也能直接傳送。','廣場上的規則布告欄隨時可以看，思華老師也在旁邊。卡住的時候可以請教他，不過他只會問問題，不會直接告訴你答案。']);
   beginRound();}
 
 let film=null;
