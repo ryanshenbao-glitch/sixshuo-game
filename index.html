@@ -1100,12 +1100,23 @@ function loadScript(src){return new Promise((res,rej)=>{const el=document.create
 async function netInit(){try{const V='10.12.2';await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-app-compat.js`);await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-database-compat.js`);
   db=firebase.initializeApp(FB_CFG).database();}catch(e){db=null;}netTried=true;}
 function joinRoom(code){
-  if(roomRef){roomRef.child('players').off();roomRef.child('inv').off();}
+  if(roomRef){roomRef.child('players').off();roomRef.child('inv').off();if(meRef&&S.phase==='lobby'){try{meRef.child('online').onDisconnect().cancel();}catch(e){}meRef.update({online:false}).catch(()=>{});}}
   S.room=code;roomRef=db.ref('rooms/'+code);meRef=roomRef.child('players/'+uid);lsSet('six-room',code);
   roomRef.child('players').on('value',s=>{for(const k in players)delete players[k];Object.assign(players,s.val()||{});onPlayers();});
   roomRef.child('inv').on('value',s=>{invs=s.val()||{};onInvs();});
-  db.ref('.info/connected').on('value',s=>{if(s.val()&&meRef){meRef.child('online').onDisconnect().set(false);if(S.co)meRef.child('online').set(true);}netBadge();});
+  if(!joinRoom.hooked){joinRoom.hooked=true;db.ref('.info/connected').on('value',s=>{if(s.val()&&meRef){meRef.child('online').onDisconnect().set(false);if(S.co&&S.phase!=='lobby')meRef.child('online').set(true);else if(S.phase==='lobby')lobbyPresence();}netBadge();});}
+  if(S.phase==='lobby')lobbyPresence();
 }
+/* 在大廳也登記「在線」，讓已進園區的組別知道還有人沒進來 */
+function lobbyPresence(){if(!meRef||S.phase!=='lobby')return;meRef.child('online').onDisconnect().set(false);meRef.update({online:true,inLobby:true,nick:S.nick||''}).catch(()=>{});}
+/* 房間裡所有在線的人（含還在大廳的）都進到第 r 回合了嗎？ */
+function notJoined(r){return Object.entries(players).filter(([id,p])=>id!==uid&&p&&p.online&&(p.inLobby||!p.co||(p.round??-1)<r));}
+async function gatherBeforeFilm(r){if(!roomRef)return;S.gathering=true;S.skipGather=false;const t0=Date.now();
+  while(true){const pend=notJoined(r);if(!pend.length||S.skipGather)break;const sec=Math.floor((Date.now()-t0)/1000);
+    $('waitBub').hidden=false;$('skipWait').hidden=sec<60;
+    $('waitTxt').textContent=`等所有組別${r?'進到這一回合':'進入園區'}才播放影片：還差 ${pend.length} 組（${pend.map(([,p])=>p.inLobby||!p.co?(p.nick?p.nick+'・還在大廳':'還在大廳的玩家'):(p.nick||'?')).join('、')}）`;
+    await sleep(500);}
+  S.gathering=false;$('waitBub').hidden=true;$('skipWait').hidden=false;}
 function push(patch){if(meRef)meRef.update(JSON.parse(JSON.stringify(patch))).catch(()=>toast('連線不穩，資料可能沒存到。'));}
 const humans=()=>Object.entries(players).filter(([id,p])=>id!==uid&&p&&p.online&&p.co&&CI[p.co]!=null);
 function humanOf(co){const h=humans().find(([,p])=>p.co===co);return h?h[1]:null;}
@@ -1165,7 +1176,7 @@ $('card').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if
   $('card').querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));$('card').querySelectorAll('[data-panel]').forEach(x=>x.hidden=x.dataset.panel!==lobbyTab);});
 async function onLobby(v){
   const nick=($('nickIn')&&$('nickIn').value.trim().slice(0,12))||S.nick;
-  if(nick){S.nick=nick;lsSet('six-nick',nick);}
+  if(nick){S.nick=nick;lsSet('six-nick',nick);if(meRef&&players[uid]&&players[uid].nick!==nick&&players[uid].inLobby)meRef.update({nick}).catch(()=>{});}
   if(v&&v.startsWith('co:')){pickedCo=v.slice(3);renderLobby();return;}
   if(v==='newroom'){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let k=0;k<5;k++){code='S'+Array.from({length:3},()=>A[Math.floor(Math.random()*A.length)]).join('');const s=await db.ref('rooms/'+code+'/players').get();if(!s.exists())break;}joinRoom(code);renderLobby();return;}
   if(v==='join'){const code=($('roomIn').value||'').trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(code)){toast('房號是 4 個英文或數字。');renderLobby();return;}joinRoom(code);renderLobby();return;}
@@ -1805,6 +1816,7 @@ async function beginRound(){
   push({round:r});hud();refreshWorld();P.x=0;P.z=13.5;P.y=0;P.vy=0;P.tx=null;P.ry=Math.PI;CAM.yaw=0;S.deadline=0;FX.focus={x:-1.5,z:-5};
   banner(`第 ${r+1} 回合・${rd.eraName}`,rd.title,rCol(rd));blip(523,0.15,0.05,'sine');setTimeout(()=>blip(784,0.2,0.05,'sine'),160);
   await sleep(1200);
+  await gatherBeforeFilm(r);
   await playFilm(r);
   await dialog('主持人 阿綠',rCol(rd),`第 ${r+1} 回合「${rd.title}」開始了！事件卡在這裡，看完就出發吧。`);
   await eventCard();
@@ -1916,15 +1928,16 @@ async function checkIncoming(){
 /* 送出、等待、亮牌 */
 function submit(pick){if(S.phase!=='act'&&S.phase!=='inviting')return;S.picks[S.round]=pick;push({['picks/'+S.round]:pick});S.phase='wait';S.waitT0=Date.now();refreshWorld();
   toast(humans().length?'已送出。等其他組選完就一起亮牌。':'已送出，準備亮牌。');setTimeout(checkWait,humans().length?400:1200);}
-function pendingHumans(){return humans().filter(([,p])=>p.round===S.round&&!(p.picks&&p.picks[S.round]));}
+function pendingHumans(){return humans().filter(([,p])=>!p.inLobby&&p.round===S.round&&!(p.picks&&p.picks[S.round]));}
 const WAIT_S=75;
 function checkWait(){
+  if(S.gathering)return;
   if(S.phase!=='wait'){$('waitBub').hidden=true;return;}
   const pend=pendingHumans(),left=Math.max(0,WAIT_S-Math.floor((Date.now()-S.waitT0)/1000));
   if(pend.length&&left>0&&!S.skipWait){$('waitBub').hidden=false;$('waitTxt').textContent=`等 ${pend.length} 組選完（${pend.map(([,p])=>p.nick||'?').join('、')}）・${left} 秒`;return;}
   $('waitBub').hidden=true;if(uiBusy||overlayOpen())return;reveal();
 }
-$('skipWait').addEventListener('click',()=>{S.skipWait=true;checkWait();});
+$('skipWait').addEventListener('click',()=>{if(S.gathering){S.skipGather=true;return;}S.skipWait=true;checkWait();});
 
 function resultOf(co,pick,r,mine){
   const rd=ROUNDS[r];if(!pick)return {sc:0,cap:0,txt:'還在思考'};
