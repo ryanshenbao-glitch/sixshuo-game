@@ -1716,7 +1716,7 @@ function playFilm(i){return new Promise(then=>{
   setTimeout(()=>$('filmPlay').focus({preventScroll:true}),30);
   const tick=now=>{if(!film)return;const dt=Math.min(0.1,(now-film.prev)/1000);film.prev=now;if(!film.paused)film.t+=dt*film.speed;if(film.custom){film.custom.render(film.t,$('filmC').getContext('2d'));$('filmProg').style.width=Math.min(100,film.t/film.dur*100)+'%';if(film.t>=film.dur){endFilm();return;}}else drawFilm(film.t);requestAnimationFrame(tick);};requestAnimationFrame(tick);
 });}
-function endFilm(){if(!film)return;const f=film;if(f.custom)f.custom.stop();film=null;$('film').hidden=true;uiBusy=Math.max(0,uiBusy-1);canvas.focus({preventScroll:true});lookHint();if(f.then)f.then();}
+function endFilm(){if(!film)return;const f=film;if(f.custom){f.custom.pause(false);f.custom.stop();}film=null;$('film').hidden=true;uiBusy=Math.max(0,uiBusy-1);canvas.focus({preventScroll:true});lookHint();if(f.then)f.then();}
 function filmBegin(){if(!film||!film.waitStart)return;film.waitStart=false;$('filmStart').hidden=true;film.paused=false;film.prev=performance.now();if(film.custom)film.custom.pause(false);else boom(true);$('filmPause').textContent='暫停';}
 function filmPause(){if(!film)return;if(film.waitStart){filmBegin();return;}film.paused=!film.paused;if(film.custom)film.custom.pause(film.paused);$('filmPause').textContent=film.paused?'繼續':'暫停';}
 $('filmSkip').addEventListener('click',endFilm);
