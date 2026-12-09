@@ -224,7 +224,9 @@ th{color:var(--ink2);font-weight:400;font-size:13px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 body.talk #joy,body.talk #aBtn{display:none!important}
+#filmStart{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(5,7,11,.62);color:#fff;text-align:center;padding:20px;border-radius:inherit}#filmStart[hidden]{display:none!important}#filmStart p{margin:0;font-size:20px;font-weight:700}#filmStart small{opacity:.75;font-size:13px}#filmPlay{font-size:22px;padding:14px 34px}
 #film{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:#05070b;padding-block:calc(14px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-bottom,0px));padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
+.film-stage{position:relative}#filmStart{border-radius:14px}.film-stage canvas{display:block}
 .film-box{width:min(100%,1100px);display:flex;flex-direction:column;gap:12px}
 #filmC{width:100%;max-width:100%;aspect-ratio:16/9;max-height:calc(100dvh - 120px);object-fit:contain;border-radius:14px;background:#000;display:block;border:0;box-shadow:0 18px 60px rgba(0,0,0,.5)}
 .film-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#e8ecf2}
@@ -280,7 +282,7 @@ body.talk #jBtn,body.talk #vBtn{display:none!important}
   <button id="vBtn" class="tb" hidden aria-label="切換視角">視角</button>
   <div class="bub" id="lookHint" hidden>點一下畫面，用滑鼠轉視角</div>
 </div>
-<div id="film" hidden><div class="film-box"><canvas id="filmC" width="1280" height="720"></canvas><div class="film-bar"><span id="filmLabel"></span><div class="film-prog"><i id="filmProg"></i></div><button class="btn ghost" id="filmPause">暫停</button><button class="btn ghost" id="filmSpeed">2 倍速</button><button class="btn" id="filmSkip">略過影片</button></div></div></div>
+<div id="film" hidden><div class="film-box"><div class="film-stage"><canvas id="filmC" width="1280" height="720"></canvas><div id="filmStart"><p>看完規則、準備好了，就按下面的按鈕開始播放</p><button class="btn" id="filmPlay">▶ 開始播放</button><small>不想看可以按右下角「略過影片」，之後找主持人可以重播</small></div></div><div class="film-bar"><span id="filmLabel"></span><div class="film-prog"><i id="filmProg"></i></div><button class="btn ghost" id="filmPause">暫停</button><button class="btn ghost" id="filmSpeed">2 倍速</button><button class="btn" id="filmSkip">略過影片</button></div></div></div>
 <div id="fade" hidden></div>
 <div class="ovl" id="mapWrap" hidden><div class="card" id="mapCard" role="dialog" aria-modal="true" aria-label="全島地圖"><button id="mapX" aria-label="關閉地圖">✕</button><h3>全島地圖</h3><canvas id="mapCv"></canvas><div class="hint">點區域名稱可以直接傳送・按 M 或 Esc 關閉</div></div></div>
 <div class="ovl" id="cardWrap" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
@@ -1708,15 +1710,17 @@ function playFilm(i){return new Promise(then=>{
   const rd=ROUNDS[i];const lines=rd.trailer||chunkLines(rd.event);const per=lines.length>8?2.3:2.8;
   film={i,then,t:0,prev:performance.now(),speed:1,paused:false,dur:1.6+lines.length*per+3.4,lines,per,last:null};
   if(FILMS.has(i)){FILMS.set(i);film.custom=FILMS;film.dur=FILMS.DUR();FILMS.reset();FILMS.start();}
-  $('filmLabel').textContent='第 '+(i+1)+' 回合 · '+rd.title;$('filmProg').style.width='0%';$('filmPause').textContent='暫停';$('filmSpeed').textContent='2 倍速';
-  $('film').hidden=false;lookHint();if(!film.custom)boom(true);
-  setTimeout(()=>$('filmSkip').focus({preventScroll:true}),30);
+  film.paused=true;film.waitStart=true;if(film.custom)film.custom.pause(true);$('filmStart').hidden=false;
+  $('filmLabel').textContent='第 '+(i+1)+' 回合 · '+rd.title;$('filmProg').style.width='0%';$('filmPause').textContent='播放';$('filmSpeed').textContent='2 倍速';
+  $('film').hidden=false;lookHint();
+  setTimeout(()=>$('filmPlay').focus({preventScroll:true}),30);
   const tick=now=>{if(!film)return;const dt=Math.min(0.1,(now-film.prev)/1000);film.prev=now;if(!film.paused)film.t+=dt*film.speed;if(film.custom){film.custom.render(film.t,$('filmC').getContext('2d'));$('filmProg').style.width=Math.min(100,film.t/film.dur*100)+'%';if(film.t>=film.dur){endFilm();return;}}else drawFilm(film.t);requestAnimationFrame(tick);};requestAnimationFrame(tick);
 });}
 function endFilm(){if(!film)return;const f=film;if(f.custom)f.custom.stop();film=null;$('film').hidden=true;uiBusy=Math.max(0,uiBusy-1);canvas.focus({preventScroll:true});lookHint();if(f.then)f.then();}
-function filmPause(){if(!film)return;film.paused=!film.paused;if(film.custom)film.custom.pause(film.paused);$('filmPause').textContent=film.paused?'繼續':'暫停';}
+function filmBegin(){if(!film||!film.waitStart)return;film.waitStart=false;$('filmStart').hidden=true;film.paused=false;film.prev=performance.now();if(film.custom)film.custom.pause(false);else boom(true);$('filmPause').textContent='暫停';}
+function filmPause(){if(!film)return;if(film.waitStart){filmBegin();return;}film.paused=!film.paused;if(film.custom)film.custom.pause(film.paused);$('filmPause').textContent=film.paused?'繼續':'暫停';}
 $('filmSkip').addEventListener('click',endFilm);
-$('filmPause').addEventListener('click',filmPause);
+$('filmPause').addEventListener('click',filmPause);$('filmPlay').addEventListener('click',filmBegin);
 $('filmSpeed').addEventListener('click',()=>{if(!film)return;film.speed=film.speed===1?2:1;$('filmSpeed').textContent=film.speed===1?'2 倍速':'1 倍速';});
 
 /* ───────── 回合限時與規則布告欄（時間依規則書：合作回合 3 分鐘，其餘 1.5 分鐘） ───────── */
