@@ -50,6 +50,12 @@ button{font-family:var(--f);color:inherit}
 #phoneBtn svg{width:28px;height:28px}
 #evBtn{border:0;cursor:pointer;width:64px;height:64px;border-radius:22px;background:#f0bd2e;box-shadow:var(--pop);display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;padding:6px 0 4px;margin-top:10px}#evBtn svg{width:28px;height:28px}#evBtn:hover{transform:translateY(-1px)}
 #phoneBtn:hover{transform:translateY(-1px)}
+#mapBtn{border:0;cursor:pointer;width:64px;height:64px;border-radius:22px;background:#3d8fd6;box-shadow:var(--pop);display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;padding:6px 0 4px;margin-top:10px}#mapBtn svg{width:28px;height:28px}#mapBtn:hover{transform:translateY(-1px)}
+#mapCard{max-width:720px;padding:16px 18px 14px;text-align:center}
+#mapCard h3{margin:0 0 8px;font-size:22px}
+#mapCv{width:min(84vw,72vh,660px);height:min(84vw,72vh,660px);border-radius:22px;display:block;margin:0 auto;cursor:pointer;touch-action:manipulation}
+#mapCard .hint{font-size:13px;color:#7a7364;margin-top:8px}
+#mapX{position:absolute;top:10px;right:12px;border:0;background:#efe6d2;border-radius:50%;width:38px;height:38px;font-size:20px;cursor:pointer}
 #dots{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);padding:8px 14px;gap:7px;pointer-events:none}
 #dots i{width:12px;height:12px;border-radius:50%;background:var(--line);display:block;transition:transform .3s}
 #dots i.done{background:var(--c)}
@@ -210,7 +216,7 @@ th{color:var(--ink2);font-weight:400;font-size:13px}
   #hudL .ic{width:26px;height:26px;font-size:13px}
   #hudL{gap:6px}
   #hudL .bub b{font-size:18px}
-  #phoneBtn,#evBtn{width:56px;height:56px;border-radius:19px}
+  #phoneBtn,#evBtn,#mapBtn{width:52px;height:52px;border-radius:18px}#evBtn,#mapBtn{margin-top:8px}
   #toast{top:calc(196px + env(safe-area-inset-top,0px))}
   #waitBub{top:calc(248px + env(safe-area-inset-top,0px));font-size:13px}
   #prompt{bottom:calc(170px + env(safe-area-inset-bottom,0px));font-size:15px}
@@ -258,6 +264,7 @@ body.talk #jBtn,body.talk #vBtn{display:none!important}
     <div class="bub" id="timerBub" hidden><span class="ic clock">⏱</span><small>本回合剩</small><b id="timerTxt" class="num">1:30</b></div>
     <button id="phoneBtn" aria-label="打開園區手機（Tab）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3.5"/><path d="M10.5 18.5h3"/></svg>手機</button>
     <button id="evBtn" aria-label="看這回合的事件卡（C）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>事件卡</button>
+    <button id="mapBtn" aria-label="打開全島地圖（M）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 3.5v14.5M15 6v14.5"/></svg>地圖</button>
   </div>
   <div class="bub" id="waitBub" hidden><span id="waitTxt"></span><button id="skipWait">不等了</button></div>
   <div class="bub" id="toast" hidden></div>
@@ -274,6 +281,7 @@ body.talk #jBtn,body.talk #vBtn{display:none!important}
 </div>
 <div id="film" hidden><div class="film-box"><canvas id="filmC" width="1280" height="720"></canvas><div class="film-bar"><span id="filmLabel"></span><div class="film-prog"><i id="filmProg"></i></div><button class="btn ghost" id="filmPause">暫停</button><button class="btn ghost" id="filmSpeed">2 倍速</button><button class="btn" id="filmSkip">略過影片</button></div></div></div>
 <div id="fade" hidden></div>
+<div class="ovl" id="mapWrap" hidden><div class="card" id="mapCard" role="dialog" aria-modal="true" aria-label="全島地圖"><button id="mapX" aria-label="關閉地圖">✕</button><h3>全島地圖</h3><canvas id="mapCv"></canvas><div class="hint">點區域名稱可以直接傳送・按 M 或 Esc 關閉</div></div></div>
 <div class="ovl" id="cardWrap" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
 <div class="ovl" id="phone" hidden><div class="ph"><div class="ph-top"><b id="phTitle">園區手機</b><button id="phClose">關閉</button></div><div class="ph-body" id="phBody"></div></div></div>
 
@@ -932,7 +940,8 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;K[e.code]=tr
   if(film){if(e.code==='Escape'){endFilm();}if(e.code==='KeyP'||e.code==='Space'){e.preventDefault();filmPause();}return;}
   if(e.code==='Tab'){if(S.phase==='lobby'||dlgActive()||!$('cardWrap').hidden)return;e.preventDefault();togglePhone();return;}
   if(e.code==='KeyC'&&!e.repeat&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){if(S.phase!=='lobby'&&$('cardWrap').hidden){e.preventDefault();showEventCard();return;}}
-  if(e.code==='Escape'){if(!$('phone').hidden)togglePhone(false);return;}
+  if(e.code==='Escape'){if(!$('mapWrap').hidden){toggleMap(false);return;}if(!$('phone').hidden)togglePhone(false);return;}
+  if(e.code==='KeyM'&&!e.repeat){if(!$('mapWrap').hidden){e.preventDefault();toggleMap(false);return;}if(S.phase!=='lobby'&&!dlgActive()&&$('cardWrap').hidden){e.preventDefault();toggleMap(true);return;}}
   if(dlgActive()){if(['KeyE','Space','Enter'].includes(e.code)){e.preventDefault();dlgAdvance();}
     if(/^Digit[1-9]$/.test(e.code)){const b=$('choices').querySelectorAll('.ch')[+e.code.slice(5)-1];if(b&&!b.disabled)b.click();}return;}
   if(uiBusy||overlayOpen()||S.phase==='lobby')return;
@@ -1065,7 +1074,7 @@ $('choices').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b|
 async function talk(name,color,lines){for(const l of lines){const v=await dialog(name,color,l,null,{skip:lines.length>2});if(v==='skip')break;}}
 
 let cardRes=null;
-const overlayOpen=()=>!$('cardWrap').hidden||!$('phone').hidden;
+const overlayOpen=()=>!$('cardWrap').hidden||!$('phone').hidden||!$('mapWrap').hidden;
 function card(head,color,body,buttons){return new Promise(res=>{if(cardRes)cardRes(null);cardRes=res;uiBusy++;unlockMouse();$('card').classList.toggle('lobbyCard',!!head.lobby);
   $('card').style.setProperty('--cc',color||HOSTC);
   $('card').innerHTML=`<div class="card-h"><small>${head.top||''}</small><h2>${head.title}</h2></div><div class="card-b">${body}<div class="btns">${(buttons||[['好','ok']]).map(([t,v,cls],i)=>`<button class="btn ${cls||''}" data-v="${v}" ${i===0?'data-f':''}>${t}</button>`).join('')}</div></div>`;
@@ -1996,13 +2005,57 @@ const APPS=[['map','地圖','#5cb8e6'],['prof','思華老師','#4f5a7a'],['card'
 function togglePhone(on){const el=$('phone');const show=on===undefined?el.hidden:on;if(show&&(uiBusy&&!cardRes))return;
   if(show){if(cardRes)return;unlockMouse();el.hidden=false;phoneHome();}else el.hidden=true;lookHint();}
 $('phoneBtn').addEventListener('click',()=>togglePhone());
+/* ───────── 全島地圖 ───────── */
+const MAPX={base:null,raf:0,hits:[],E:WORLD+22};
+function mapLandmarks(){return [{n:'台北 101',x:-58,z:-112,c:'#2e8a5a'},{n:'中正紀念堂',...zAt(60,118),c:'#2c4f9e'},{n:'故宮',...zAt(245,118),c:'#3f8f5a'},{n:'高鐵園區站',...zAt(THSR.deg,128),c:'#e8702a'}];}
+function mapBase(){if(MAPX.base)return MAPX.base;const N=300,E=MAPX.E,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N);
+  const roads=ZONES.filter(z=>z.id!=='hub').map(z=>{const d=Math.hypot(z.x,z.z);return {ux:z.x/d,uz:z.z/d,len:d};});
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const wx=(i/N*2-1)*E,wz=(j/N*2-1)*E,h=H(wx,wz),d=Math.hypot(wx,wz);let r,g,b;
+    if(h<-0.6){const k=Math.max(0,Math.min(1,-(h+0.6)/8));r=120-50*k;g=210-30*k;b=235-10*k;}
+    else if(Math.hypot(wx-LAKE.x,wz-LAKE.z)<LAKE.r){r=92;g=190;b=225;}
+    else if(h<0.25&&d>40){r=242;g=226;b=180;}
+    else if(h>17){r=184;g=169;b=141;}
+    else{const k=Math.min(1,h/16);r=143-40*k;g=207-30*k;b=104-30*k;
+      for(const rd of roads){const t=wx*rd.ux+wz*rd.uz,off=Math.abs(wx*rd.uz-wz*rd.ux);if(t>30&&t<rd.len-12&&off<3.2){r=231;g=211;b=166;break;}}}
+    const o=(j*N+i)*4;im.data[o]=r;im.data[o+1]=g;im.data[o+2]=b;im.data[o+3]=255;}
+  x.putImageData(im,0,0);MAPX.base=c;return c;}
+function drawMap(){const cv=$('mapCv');if(!cv||$('mapWrap').hidden){MAPX.raf=0;return;}
+  const dpr=Math.min(2,devicePixelRatio||1),Wd=Math.round(cv.clientWidth*dpr);if(cv.width!==Wd){cv.width=cv.height=Wd;}
+  const x=cv.getContext('2d'),W=cv.width,E=MAPX.E,sc=W/(2*E),px=v=>(v+E)*sc,u=W/660;MAPX.hits=[];
+  x.imageSmoothingEnabled=true;x.drawImage(mapBase(),0,0,W,W);
+  // 高鐵環線
+  x.beginPath();x.arc(px(0),px(0),THSR.r*sc,0,Math.PI*2);x.lineWidth=7*u;x.strokeStyle='rgba(255,255,255,.85)';x.stroke();x.setLineDash([10*u,8*u]);x.lineWidth=4*u;x.strokeStyle='#e8702a';x.stroke();x.setLineDash([]);
+  if(THSR.cars.length){const c0=THSR.cars[0].position,c1=THSR.cars[THSR.cars.length-1].position;x.lineCap='round';x.beginPath();x.moveTo(px(c0.x),px(c0.z));
+    THSR.cars.forEach(c=>x.lineTo(px(c.position.x),px(c.position.z)));x.lineWidth=9*u;x.strokeStyle='#ffffff';x.stroke();x.lineWidth=5*u;x.strokeStyle='#e8702a';x.stroke();x.lineCap='butt';}
+  const tag=(t,X,Y,bg,fs,hit)=>{x.font='900 '+Math.round(fs*u)+'px '+FONT;const w=x.measureText(t).width+16*u,h=fs*u+12*u;x.fillStyle=bg;
+    x.beginPath();x.roundRect?x.roundRect(X-w/2,Y-h/2,w,h,h/2):x.rect(X-w/2,Y-h/2,w,h);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(t,X,Y+1*u);if(hit)MAPX.hits.push({x0:X-w/2,y0:Y-h/2,x1:X+w/2,y1:Y+h/2,id:hit});};
+  // 地標
+  mapLandmarks().forEach(l=>{x.fillStyle=l.c;x.strokeStyle='#fff';x.lineWidth=3*u;x.beginPath();x.rect(px(l.x)-6*u,px(l.z)-6*u,12*u,12*u);x.fill();x.stroke();tag(l.n,px(l.x),px(l.z)-18*u,l.c,15);});
+  // 六家公司的房子
+  COMP.forEach((c,i)=>{const hp=housePos(i);x.fillStyle=c.color;x.strokeStyle='#fff';x.lineWidth=2.5*u;x.beginPath();x.arc(px(hp.x),px(hp.z),5.5*u,0,Math.PI*2);x.fill();x.stroke();});
+  // 區域
+  ZONES.forEach(z=>{const X=px(z.x),Y=px(z.z);x.beginPath();x.arc(X,Y,(z.id==='hub'?11:16)*sc*1.4,0,Math.PI*2);x.fillStyle=z.color+'33';x.fill();x.lineWidth=2.5*u;x.strokeStyle=z.color;x.stroke();tag(z.name,X,Y,z.color,18,z.id);});
+  // 其他玩家
+  try{Object.values(players||{}).forEach(p=>{if(!p||!p.co||p.co===S.co||!p.online||typeof p.x!=='number')return;const c=COMP[CI[p.co]];x.fillStyle=c?c.color:'#888';x.strokeStyle='#fff';x.lineWidth=2.5*u;x.beginPath();x.arc(px(p.x),px(p.z),7*u,0,Math.PI*2);x.fill();x.stroke();});}catch(e){}
+  // 我
+  const mx=px(P.x),mz=px(P.z),a=P.ry||0,dx=Math.sin(a),dz=Math.cos(a),pulse=1+0.25*Math.sin(performance.now()/260);
+  x.beginPath();x.arc(mx,mz,16*u*pulse,0,Math.PI*2);x.fillStyle='rgba(255,90,60,.22)';x.fill();
+  x.beginPath();x.moveTo(mx+dx*13*u,mz+dz*13*u);x.lineTo(mx-dz*8*u-dx*7*u,mz+dx*8*u-dz*7*u);x.lineTo(mx-dx*3*u,mz-dz*3*u);x.lineTo(mx+dz*8*u-dx*7*u,mz-dx*8*u-dz*7*u);x.closePath();
+  x.fillStyle='#ff5a3c';x.strokeStyle='#fff';x.lineWidth=3*u;x.fill();x.stroke();tag('你在這裡',mx,mz+24*u,'#ff5a3c',14);
+  MAPX.raf=requestAnimationFrame(drawMap);}
+function toggleMap(on){const w=$('mapWrap');if(on===undefined)on=w.hidden;if(on){if(S.phase==='lobby'||!S.co)return;if(!$('phone').hidden)togglePhone(false);unlockMouse();w.hidden=false;if(!MAPX.raf)MAPX.raf=requestAnimationFrame(drawMap);}
+  else{w.hidden=true;if(MAPX.raf)cancelAnimationFrame(MAPX.raf);MAPX.raf=0;}lookHint();}
 function showEventCard(){if(S.phase==='lobby'||!S.co||!$('cardWrap').hidden)return;if(!$('phone').hidden)togglePhone(false);
   const r=Math.min(S.round,ROUNDS.length-1),rd=ROUNDS[r];let extra='';
   if(rd.type==='risk'&&rd.data[S.co]&&rd.data[S.co].ctx)extra+=`<div class="note"><b>你的處境：</b>${esc(rd.data[S.co].ctx)}</div>`;
   if(rd.hand)extra+=`<div class="note"><b>你的手卡：</b>${esc(rd.hand[S.co])}</div>`;
   const pk=S.picks&&S.picks[r];if(rd.type==='invest'&&pk&&pk.plan>=0){const p=rd.plans[S.co][pk.plan];extra+=`<div class="note"><b>你買的方案：${esc(p.short)}</b><br>${esc(p.text)}</div>`;}
   card({top:`第 ${r+1} 回合・${TYPENAME[rd.type]}`,title:esc(rd.title)},rCol(rd),`<p style="font-size:17px;line-height:1.8">${esc(rd.event)}</p>${extra}<div class="note">${taskHint()}</div>`,[['知道了','ok']]);}
-$('evBtn').addEventListener('click',e=>{e.stopPropagation();showEventCard();});$('phClose').addEventListener('click',()=>{if($('phTitle').textContent!=='園區手機')phoneHome();else togglePhone(false);});
+$('evBtn').addEventListener('click',e=>{e.stopPropagation();showEventCard();});
+$('mapBtn').addEventListener('click',e=>{e.stopPropagation();toggleMap();});$('mapX').addEventListener('click',e=>{e.stopPropagation();toggleMap(false);});
+$('mapWrap').addEventListener('click',e=>{if(e.target.id==='mapWrap')toggleMap(false);});
+$('mapCv').addEventListener('click',e=>{const cv=$('mapCv'),r=cv.getBoundingClientRect(),k=cv.width/r.width,X=(e.clientX-r.left)*k,Y=(e.clientY-r.top)*k;
+  const h=MAPX.hits.find(o=>X>=o.x0&&X<=o.x1&&Y>=o.y0&&Y<=o.y1);if(h){toggleMap(false);teleport(h.id);}});$('phClose').addEventListener('click',()=>{if($('phTitle').textContent!=='園區手機')phoneHome();else togglePhone(false);});
 $('phone').addEventListener('click',e=>{if(e.target.id==='phone')togglePhone(false);const tp=e.target.closest('[data-tp]');if(tp){togglePhone(false);teleport(tp.dataset.tp);return;}const a=e.target.closest('[data-app]');if(a)openApp(a.dataset.app);});
 function phoneHome(){$('phTitle').textContent='園區手機';$('phClose').textContent='關閉';$('phBody').innerHTML=`<div class="apps">${APPS.map(([k,t,c])=>`<button class="app" data-app="${k}"><i style="background:${c}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg></i>${t}</button>`).join('')}</div>
   <div class="note" style="margin-top:22px">${S.co?`${esc(coOf(S.co).name)}・${esc(S.nick)}<br>第 ${Math.min(S.round+1,8)} / 8 回合・${S.sc} 分・${S.cap} 資本`:''}</div>`;}
