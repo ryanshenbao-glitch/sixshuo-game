@@ -1805,7 +1805,7 @@ async function beginRound(){
   push({round:r});hud();refreshWorld();P.x=0;P.z=13.5;P.y=0;P.vy=0;P.tx=null;P.ry=Math.PI;CAM.yaw=0;S.deadline=0;FX.focus={x:-1.5,z:-5};
   banner(`第 ${r+1} 回合・${rd.eraName}`,rd.title,rCol(rd));blip(523,0.15,0.05,'sine');setTimeout(()=>blip(784,0.2,0.05,'sine'),160);
   await sleep(1200);
-  await playFilm(r);
+  {const i=await dialog('主持人 阿綠',rCol(rd),`第 ${r+1} 回合的前導影片準備好了。準備好了就按播放。`,['▶ 播放影片','先跳過（之後可以找我重播）']);if(i===0)await playFilm(r);}
   await dialog('主持人 阿綠',rCol(rd),`第 ${r+1} 回合「${rd.title}」開始了！事件卡在這裡，看完就出發吧。`);
   await eventCard();
   if(rd.type==='risk'&&S.co==='mfg'&&!S.advUsed){
