@@ -1100,21 +1100,27 @@ function loadScript(src){return new Promise((res,rej)=>{const el=document.create
 async function netInit(){try{const V='10.12.2';await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-app-compat.js`);await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-database-compat.js`);
   db=firebase.initializeApp(FB_CFG).database();}catch(e){db=null;}netTried=true;}
 function joinRoom(code){
-  if(roomRef){roomRef.child('players').off();roomRef.child('inv').off();if(meRef&&S.phase==='lobby'){try{meRef.child('online').onDisconnect().cancel();}catch(e){}meRef.update({online:false}).catch(()=>{});}}
+  if(roomRef){roomRef.child('players').off();roomRef.child('inv').off();roomRef.child('meta').off();if(meRef&&S.phase==='lobby'){try{meRef.child('online').onDisconnect().cancel();}catch(e){}meRef.update({online:false}).catch(()=>{});}}
   S.room=code;roomRef=db.ref('rooms/'+code);meRef=roomRef.child('players/'+uid);lsSet('six-room',code);
   roomRef.child('players').on('value',s=>{for(const k in players)delete players[k];Object.assign(players,s.val()||{});onPlayers();});
   roomRef.child('inv').on('value',s=>{invs=s.val()||{};onInvs();});
+  ROOM.size=0;ROOM.host='';roomRef.child('meta').on('value',s=>{const m=s.val()||{};ROOM.size=+m.size||0;ROOM.host=m.host||'';if(S.phase==='lobby')renderLobby();});
   if(!joinRoom.hooked){joinRoom.hooked=true;db.ref('.info/connected').on('value',s=>{if(s.val()&&meRef){meRef.child('online').onDisconnect().set(false);if(S.co&&S.phase!=='lobby')meRef.child('online').set(true);else if(S.phase==='lobby')lobbyPresence();}netBadge();});}
   if(S.phase==='lobby')lobbyPresence();
 }
 /* 在大廳也登記「在線」，讓已進園區的組別知道還有人沒進來 */
 function lobbyPresence(){if(!meRef||S.phase!=='lobby')return;meRef.child('online').onDisconnect().set(false);meRef.update({online:true,inLobby:true,nick:S.nick||''}).catch(()=>{});}
+const ROOM={size:0,host:''};
+/* 已經進到第 r 回合的組數（含自己）；離線的組別不擋 */
+function joinedCount(r){return 1+Object.entries(players).filter(([id,p])=>id!==uid&&p&&p.co&&!p.inLobby&&((p.round??-1)>=r||!p.online)).length;}
 /* 房間裡所有在線的人（含還在大廳的）都進到第 r 回合了嗎？ */
 function notJoined(r){return Object.entries(players).filter(([id,p])=>id!==uid&&p&&p.online&&(p.inLobby||!p.co||(p.round??-1)<r));}
 async function gatherBeforeFilm(r){if(!roomRef)return;S.gathering=true;S.skipGather=false;const t0=Date.now();
-  while(true){const pend=notJoined(r);if(!pend.length||S.skipGather)break;const sec=Math.floor((Date.now()-t0)/1000);
+  while(true){const pend=notJoined(r),n=joinedCount(r),need=Math.max(0,(ROOM.size||0)-n);if((!pend.length&&!need)||S.skipGather)break;const sec=Math.floor((Date.now()-t0)/1000);
     $('waitBub').hidden=false;$('skipWait').hidden=sec<60;
-    $('waitTxt').textContent=`等所有組別${r?'進到這一回合':'進入園區'}才播放影片：還差 ${pend.length} 組（${pend.map(([,p])=>p.inLobby||!p.co?(p.nick?p.nick+'・還在大廳':'還在大廳的玩家'):(p.nick||'?')).join('、')}）`;
+    const who=pend.map(([,p])=>p.inLobby||!p.co?(p.nick?p.nick+'・還在大廳':'還在大廳的玩家'):(p.nick||'?'));
+    $('waitTxt').textContent=ROOM.size?`這場 ${ROOM.size} 組，到齊才播放影片：目前 ${Math.min(n,ROOM.size)}／${ROOM.size} 組${who.length?`（等：${who.join('、')}）`:''}`
+      :`等所有組別${r?'進到這一回合':'進入園區'}才播放影片：還差 ${pend.length} 組（${who.join('、')}）`;
     await sleep(500);}
   S.gathering=false;$('waitBub').hidden=true;$('skipWait').hidden=false;}
 function push(patch){if(meRef)meRef.update(JSON.parse(JSON.stringify(patch))).catch(()=>toast('連線不穩，資料可能沒存到。'));}
@@ -1160,7 +1166,8 @@ function renderLobby(){
   const entry=`<div class="pane">
     <div class="lbl">組名</div><div class="inrow"><input class="txt" id="nickIn" maxlength="12" placeholder="例如：第五組" value="${esc(S.nick||lsGet('six-nick')||'')}"></div>
     ${online?`<div class="lbl">房間</div><div class="inrow"><input class="txt code" id="roomIn" maxlength="4" placeholder="房號" value="${esc(S.room)}" autocomplete="off"><button class="btn ghost" data-v="join">加入</button><button class="btn ghost" data-v="newroom">開新房間</button></div>
-    <p class="note" style="font-size:13.5px;padding:10px 14px">${roomRef?`你在房間 <b class="num">${esc(S.room)}</b>・線上 ${humans().length} 組。把房號告訴其他組，大家進同一間就能一起玩。`:'第一組按「開新房間」，再把 4 碼房號告訴其他組。'}</p>`
+    <p class="note" style="font-size:13.5px;padding:10px 14px">${roomRef?`你在房間 <b class="num">${esc(S.room)}</b>・線上 ${humans().length} 組。把房號告訴其他組，大家進同一間就能一起玩。`:'第一組按「開新房間」，再把 4 碼房號告訴其他組。'}</p>
+    ${roomRef?(()=>{const can=!ROOM.host||ROOM.host===uid;return `<div class="lbl">這場有幾組</div><div class="inrow sizes">${[2,3,4,5,6].map(n=>`<button class="btn ${ROOM.size===n?'':'ghost'}" data-v="size:${n}" ${can?'':'disabled'} style="min-width:46px;padding:8px 0">${n}</button>`).join('')}</div><p class="note" style="font-size:13px;padding:8px 14px">${ROOM.size?`這場設定 <b>${ROOM.size}</b> 組，所有組都進入園區後才會開始播第 1 回合影片。`:'還沒設定人數：會等目前已在房間裡的人都進入園區就播放。'}${can?'':'（人數由開房的組別設定）'}</p>`;})():''}`
     :netTried?'<p class="note">目前連不上連線服務，這次是單人模式：其他五家由電腦代打。</p>':'<p class="note">正在連線…</p>'}
     ${resume?`<div class="note task">你上次在這個房間玩到 <b>第 ${(mine.round||0)+1} 回合</b>（${esc(coOf(mine.co).name)}，${mine.sc||0} 分）。<div class="btns" style="margin-top:8px"><button class="btn" data-v="resume">繼續上次進度</button></div></div>`:''}
 </div>`;
@@ -1178,7 +1185,8 @@ async function onLobby(v){
   const nick=($('nickIn')&&$('nickIn').value.trim().slice(0,12))||S.nick;
   if(nick){S.nick=nick;lsSet('six-nick',nick);if(meRef&&players[uid]&&players[uid].nick!==nick&&players[uid].inLobby)meRef.update({nick}).catch(()=>{});}
   if(v&&v.startsWith('co:')){pickedCo=v.slice(3);renderLobby();return;}
-  if(v==='newroom'){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let k=0;k<5;k++){code='S'+Array.from({length:3},()=>A[Math.floor(Math.random()*A.length)]).join('');const s=await db.ref('rooms/'+code+'/players').get();if(!s.exists())break;}joinRoom(code);renderLobby();return;}
+  if(v==='newroom'){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let k=0;k<5;k++){code='S'+Array.from({length:3},()=>A[Math.floor(Math.random()*A.length)]).join('');const s=await db.ref('rooms/'+code+'/players').get();if(!s.exists())break;}joinRoom(code);db.ref('rooms/'+code+'/meta').update({host:uid}).catch(()=>{});renderLobby();return;}
+  if(v&&v.startsWith('size:')){if(roomRef&&(!ROOM.host||ROOM.host===uid))roomRef.child('meta').update({size:+v.slice(5),host:ROOM.host||uid}).catch(()=>toast('連線不穩，人數沒存到。'));renderLobby();return;}
   if(v==='join'){const code=($('roomIn').value||'').trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(code)){toast('房號是 4 個英文或數字。');renderLobby();return;}joinRoom(code);renderLobby();return;}
   if(v==='resume'){const m=players[uid];S.co=m.co;S.nick=m.nick||S.nick;S.cap=m.cap??6;S.sc=m.sc||0;S.round=m.round||0;S.advUsed=!!m.advUsed;S.picks={};if(m.picks)Object.keys(m.picks).forEach(k=>{if(m.picks[k])S.picks[k]=m.picks[k];});
     startGame(true);return;}
