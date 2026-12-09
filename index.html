@@ -145,6 +145,7 @@ h3{margin:4px 0 0;font-size:17px;font-weight:400;color:var(--teal-d)}
 .cob2 .info{font-size:13px;line-height:1.6}
 .cob2 .info i{font-style:normal;color:var(--ink2);margin-right:6px}
 .cob2 .adv{margin-top:auto;border-radius:14px;padding:8px 10px;background:color-mix(in srgb,var(--cc) 12%,#fff);color:color-mix(in srgb,var(--cc) 72%,#000);font-size:12.5px;line-height:1.5}
+.cob2 .adv .why{display:block;margin-top:4px;font-size:12px;opacity:.85;font-style:normal}
 .cob2 .adv .t{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:2px}
 .rtabs{display:flex;gap:6px;background:#f3e9d0;padding:5px;border-radius:999px}
 .rtabs button{flex:1;border:0;border-radius:999px;min-height:40px;font:inherit;font-size:15px;background:transparent;color:var(--ink);cursor:pointer}
@@ -262,7 +263,7 @@ body.talk #jBtn,body.talk #vBtn{display:none!important}
   <div id="hudR" hidden>
     <div class="bub" id="netBub"><i></i><span id="netTxt">單人模式</span></div>
     <div class="bub" id="timerBub" hidden><span class="ic clock">⏱</span><small>本回合剩</small><b id="timerTxt" class="num">1:30</b></div>
-    <button id="phoneBtn" aria-label="打開園區手機（Tab）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3.5"/><path d="M10.5 18.5h3"/></svg>手機</button>
+    <button id="phoneBtn" aria-label="打開園區手機（R）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3.5"/><path d="M10.5 18.5h3"/></svg>手機</button>
     <button id="evBtn" aria-label="看這回合的事件卡（C）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>事件卡</button>
     <button id="mapBtn" aria-label="打開全島地圖（M）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 3.5v14.5M15 6v14.5"/></svg>地圖</button>
   </div>
@@ -270,7 +271,7 @@ body.talk #jBtn,body.talk #vBtn{display:none!important}
   <div class="bub" id="toast" hidden></div>
   <div class="bub" id="prompt" hidden><span class="abtn">E</span><span id="promptTxt"></span></div>
   <div id="banner"><small id="bnTop"></small><b id="bnBig"></b></div>
-  <div class="bub" id="keys" hidden><kbd>WASD</kbd> 走 · <kbd>Shift</kbd> 跑 · <kbd>空白</kbd> 跳 · 滑鼠 轉視角 · <kbd>E</kbd> 對話 · <kbd>V</kbd> 視角 · <kbd>Tab</kbd> 手機 · <kbd>C</kbd> 事件卡 · <kbd>Esc</kbd> 放開滑鼠</div>
+  <div class="bub" id="keys" hidden><kbd>WASD</kbd> 走 · <kbd>Shift</kbd> 跑 · <kbd>空白</kbd> 跳 · 滑鼠 轉視角 · <kbd>E</kbd> 對話 · <kbd>V</kbd> 視角 · <kbd>R</kbd> 手機 · <kbd>C</kbd> 事件卡 · <kbd>M</kbd> 地圖 · <kbd>Esc</kbd> 放開滑鼠</div>
   <div id="choices" hidden></div>
   <div id="dside" hidden></div><div id="dlg" hidden role="dialog" aria-live="polite"><div id="dlgName"></div><button id="dlgSkip" hidden>略過</button><div id="dlgText"></div><div id="dlgCaret" hidden></div></div>
   <div id="joy" hidden><div id="knob"></div></div>
@@ -484,13 +485,14 @@ const TYPENAME={risk:'事件＋說',coop:'合作回合',invest:'永續投資'};
 
 /* ───────── 初始優勢（規則書：全場限用 1 次） ───────── */
 const ADV={
- chip:  {name:'關鍵技術',shuo:'競局說',when:'合作回合',text:'邀請真人組別合作時，指定對方不能拒絕（等級、得分、綜效都照配對表）。'},
- green: {name:'綠電供應',shuo:'互賴說',when:'合作回合',text:'鎖定合作時使用：公布等級時升一級，綜效也照升級後的等級計算，夥伴一起受惠。'},
- server:{name:'備援產線',shuo:'風險說',when:'事件回合',text:'事件回合可以選兩個說，任一答對就得 1 分。'},
- cloud: {name:'平台資訊',shuo:'生態說',when:'合作回合',text:'合作配對前，私下問主持人某一組配對的等級。'},
- med:   {name:'臨床信任',shuo:'資源說',when:'合作回合',text:'合作等級為 B 時，仍得 1 策略分（綜效照 B 級）。第一次拿到 B 級時自動使用。'},
- mfg:   {name:'共用模組',shuo:'效率說',when:'事件回合',text:'事件回合選擇前，請主持人刪掉兩個錯誤選項。'}
+ chip:  {name:'關鍵技術',shuo:'競局說',why:'讓強者需要自己，成為關鍵少數',when:'合作回合',text:'合作配對時，指定一家公司跟你合作，對方不能拒絕（等級、得分、綜效都照配對表）。'},
+ green: {name:'綠電供應',shuo:'互賴說',why:'價值長在合作夥伴身上',when:'合作回合',text:'合作等級公布後升一級，綜效都照升級後的等級計算，夥伴一起受惠。'},
+ server:{name:'備援產線',shuo:'風險說',why:'保留第二條路的實質選擇權',when:'事件回合',text:'事件＋說回合可以暗選兩說，任一答對就得 1 分。'},
+ cloud: {name:'平台資訊',shuo:'生態說',why:'平台樞紐看得到整個網絡',when:'合作回合',text:'合作配對前，可以私下問主持人某一組配對的等級。'},
+ med:   {name:'臨床信任',shuo:'資源說',why:'場域的信任也是資源',when:'合作回合',text:'合作等級為 B 時，仍得 1 策略分（綜效照 B 級）。第一次拿到 B 級時自動使用。'},
+ mfg:   {name:'共用模組',shuo:'效率說',why:'用已驗證的方法少走冤枉路',when:'事件回合',text:'事件＋說回合選擇前，請主持人刪掉兩個錯誤選項。'}
 };
+const ADV_INTRO='合作配對表讓各家先天的合作機會不同，雲端能拿到策略分的夥伴最多，晶片最少；初始優勢用來補平這個落差，合作機會越少的公司，優勢越強。';
 const LV=['C','B','A','S'];const upG=g=>LV[Math.min(3,LV.indexOf(g)+1)];
 const HOSTC='#20b2a4';
 
@@ -938,7 +940,7 @@ function look(dx,dy){CAM.yaw-=dx*0.0026;if(CAM.fp)CAM.fpPitch=Math.max(-1.3,Math
 function toggleView(){CAM.fp=!CAM.fp;if(meCh)meCh.root.visible=!CAM.fp;if(CAM.fp)CAM.fpPitch=-0.05;toast(CAM.fp?'第一人稱視角（V 切回第三人稱）':'第三人稱視角（V 切到第一人稱）',1600);}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;K[e.code]=true;
   if(film){if(e.code==='Escape'){endFilm();}if(e.code==='KeyP'||e.code==='Space'){e.preventDefault();filmPause();}return;}
-  if(e.code==='Tab'){if(S.phase==='lobby'||dlgActive()||!$('cardWrap').hidden)return;e.preventDefault();togglePhone();return;}
+  if((e.code==='Tab'||(e.code==='KeyR'&&!e.repeat))&&$('mapWrap').hidden){if(S.phase==='lobby'||dlgActive()||!$('cardWrap').hidden)return;e.preventDefault();togglePhone();return;}
   if(e.code==='KeyC'&&!e.repeat&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){if(S.phase!=='lobby'&&$('cardWrap').hidden){e.preventDefault();showEventCard();return;}}
   if(e.code==='Escape'){if(!$('mapWrap').hidden){toggleMap(false);return;}if(!$('phone').hidden)togglePhone(false);return;}
   if(e.code==='KeyM'&&!e.repeat){if(!$('mapWrap').hidden){e.preventDefault();toggleMap(false);return;}if(S.phase!=='lobby'&&!dlgActive()&&$('cardWrap').hidden){e.preventDefault();toggleMap(true);return;}}
@@ -1143,7 +1145,7 @@ function renderLobby(){
     return `<button type="button" class="cob2 ${sel?'sel':''}" style="--cc:${c.color}" data-v="co:${c.id}" ${t?'disabled':''}>
       <div class="hd"><span class="bd" style="font-size:${c.short.length>2?13:16}px">${c.short}</span><div><div class="nm">${c.name}</div>${t?`<div class="st">已被 ${esc(t)} 選走</div>`:sel?'<div class="st">✓ 你選了這家</div>':''}</div></div>
       <div class="info"><div><i>核心</i>${c.core}</div><div><i>需要</i>${c.need}</div></div>
-      <div class="adv"><div class="t"><b>★ ${a.name}</b><span>${a.shuo}</span></div>${a.text}</div></button>`;}).join('');
+      <div class="adv"><div class="t"><b>★ ${a.name}</b><span>${a.shuo}</span></div>${a.text}<i class="why">${a.shuo}：${a.why}</i></div></button>`;}).join('');
   const entry=`<div class="pane">
     <div class="lbl">組名</div><div class="inrow"><input class="txt" id="nickIn" maxlength="12" placeholder="例如：第五組" value="${esc(S.nick||lsGet('six-nick')||'')}"></div>
     ${online?`<div class="lbl">房間</div><div class="inrow"><input class="txt code" id="roomIn" maxlength="4" placeholder="房號" value="${esc(S.room)}" autocomplete="off"><button class="btn ghost" data-v="join">加入</button><button class="btn ghost" data-v="newroom">開新房間</button></div>
@@ -1186,7 +1188,7 @@ function startGame(resumed){
   if(!resumed)welcome();else beginRound();
 }
 async function welcome(){S.phase='intro';refreshWorld();FX.focus={x:-1.5,z:-5};
-  await talk('主持人 阿綠',HOSTC,[`歡迎來到 AI 園區小島，${S.nick}！我是主持人阿綠。`,`你代表「${coOf(S.co).name}」，手上有 6 資本、0 策略分。接下來八回合，每回合開始我都會在這裡宣布事件。`,`你的初始優勢是「${ADV[S.co].name}」：${ADV[S.co].text}全場只能用 1 次，時機到了我會問你。`,'WASD 走路、Shift 跑、空白鍵跳；點一下畫面就能用滑鼠轉視角，V 切換第一／第三人稱。走到人旁邊按 E（手機也是按 E）就能對話。','島上不只這座廣場：沿著小路可以走到幸福社區、AI 科技園區、綠能海岸和水源山丘。每個區域都有傳送信標，手機地圖也能直接傳送。','廣場上的規則布告欄隨時可以看，思華老師也在旁邊。卡住的時候可以請教他，不過他只會問問題，不會直接告訴你答案。']);
+  await talk('主持人 阿綠',HOSTC,[`歡迎來到 AI 園區小島，${S.nick}！我是主持人阿綠。`,`你代表「${coOf(S.co).name}」，手上有 6 資本、0 策略分。接下來八回合，每回合開始我都會在這裡宣布事件。`,`你的初始優勢是「${ADV[S.co].name}」：${ADV[S.co].text}全場只能用 1 次，時機到了我會問你。`,`它對應${ADV[S.co].shuo}：${ADV[S.co].why}。`,'WASD 走路、Shift 跑、空白鍵跳；點一下畫面就能用滑鼠轉視角，V 切換第一／第三人稱。走到人旁邊按 E（手機也是按 E）就能對話。','島上不只這座廣場：沿著小路可以走到幸福社區、AI 科技園區、綠能海岸和水源山丘。每個區域都有傳送信標，手機地圖也能直接傳送。','廣場上的規則布告欄隨時可以看，思華老師也在旁邊。卡住的時候可以請教他，不過他只會問問題，不會直接告訴你答案。']);
   beginRound();}
 
 let film=null;
@@ -2064,7 +2066,7 @@ function openApp(k){const b=$('phBody');$('phClose').textContent='返回';const 
   if(k==='map'){set('地圖・傳送');b.innerHTML=ZONES.map(z=>`<div class="note"><b style="color:${z.color}">${z.name}</b><br>${z.desc}<div class="btns" style="margin-top:8px"><button class="btn" data-tp="${z.id}" style="padding:7px 16px;font-size:14px">傳送到這裡</button></div></div>`).join('');}
   if(k==='card'){set('事件卡');const rd=ROUNDS[Math.min(S.round,7)];b.innerHTML=`<p><b>第 ${Math.min(S.round,7)+1} 回合・${rd.title}</b></p><p>${rd.event}</p>${rd.hand?`<div class="note"><b>你的手卡：</b>${rd.hand[S.co]}</div>`:''}<div class="note">${taskHint()}</div>`;}
   if(k==='rank'){set('排行');simBots(S.round-1);b.innerHTML=`<div class="rows">${standings().map((x,i)=>`<div class="row ${x.me?'me':''}"><span class="dot" style="background:${x.c.color}"></span><span>${i+1}. ${x.c.short}<small>${esc(x.who)}・${x.cap} 資本</small></span><span class="pts">${x.sc} 分</span></div>`).join('')}</div>`;}
-  if(k==='adv'){set('我的優勢');const a=ADV[S.co];b.innerHTML=`<div class="note"><b>${a.name}（${a.shuo}）</b><br>${a.text}<br>時機：${a.when}・${S.advUsed?'已經用過':'還沒用'}</div><p>六家的初始優勢都只能用 1 次。合作機會越少的公司，優勢越強，用來補平先天落差。</p>${COMP.filter(c=>c.id!==S.co).map(c=>`<p><b>${c.short}・${ADV[c.id].name}</b>：${ADV[c.id].text}</p>`).join('')}`;}
+  if(k==='adv'){set('我的優勢');const a=ADV[S.co];b.innerHTML=`<div class="note"><b>${a.name}（${a.shuo}）</b><br>${a.text}<br><small>${a.shuo}：${a.why}</small><br>時機：${a.when}・${S.advUsed?'已經用過':'還沒用'}</div><p>每家公司各有一項初始優勢，全場限用 1 次。${ADV_INTRO}</p>${COMP.filter(c=>c.id!==S.co).map(c=>`<p><b>${c.short}・${ADV[c.id].name}</b>（${ADV[c.id].shuo}）：${ADV[c.id].text}<br><small>${ADV[c.id].shuo}：${ADV[c.id].why}</small></p>`).join('')}`;}
   if(k==='shuo'){set('九說小抄');b.innerHTML=SHUO9.map(s=>`<p><b style="color:${TH[s].color}">${s}</b>　${TH[s].desc}</p>`).join('');}
   if(k==='rule'){set('規則');b.innerHTML=rulesHTML();}
   if(k==='snd'){S.mute=!S.mute;lsSet('six-mute',S.mute?'1':null);set('音效');b.innerHTML=`<p>音效已${S.mute?'關閉':'開啟'}。</p>`;}
