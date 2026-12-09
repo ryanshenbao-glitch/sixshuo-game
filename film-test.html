@@ -699,6 +699,9 @@ function buildBeacons(){const crystal=new THREE.OctahedronGeometry(0.9,0);
     BEACONS.push({cr,ring,y});colliders.push({x:b.x,z:b.z,r:1.2});
     NPCS.push({id:'b'+zn.id,kind:'beacon',zone:zn.id,name:'傳送信標・'+zn.name,color:'#20b2a4',pos:b,bang:null});});}
 /* ───────── 台北元素：台北 101、中正紀念堂、故宮、高鐵站、捷運站、公共自行車、夜市、機車、路牌 ───────── */
+const THSR={r:146,y:12,deg:90,n:5,spd:16,cars:[]};
+function stepTrain(t){if(!THSR.cars.length)return;const L=13.2/THSR.r,base=(t*THSR.spd/THSR.r)%(Math.PI*2);
+  THSR.cars.forEach((c,k)=>{const a=base-k*L;c.position.set(Math.sin(a)*THSR.r,THSR.y+2.7,Math.cos(a)*THSR.r);c.rotation.y=a;});}
 function buildTaipei(){const g=new THREE.Group();scene.add(g);const labels=[];
   const signTex=(txt,bg,fg,W,H2,fs,sub)=>canvasTex(W,H2,(x)=>{x.fillStyle=bg;x.fillRect(0,0,W,H2);x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';x.font='900 '+fs+'px '+FONT;x.fillText(txt,W/2,sub?H2*0.4:H2/2+2);if(sub){x.font='700 '+Math.round(fs*0.42)+'px '+FONT;x.fillText(sub,W/2,H2*0.78);}});
   const sign=(par,txt,bg,fg,w,h,px,py,pz,ry,fs,sub)=>{const mat=new THREE.MeshBasicMaterial({map:signTex(txt,bg,fg,Math.round(w*110),Math.round(h*110),fs,sub)});const m=new THREE.Group();m.position.set(px,py,pz);m.rotation.y=ry||0;m.userData.keep=true;
@@ -740,8 +743,16 @@ function buildTaipei(){const g=new THREE.Group();scene.add(g);const labels=[];
     sign(q,'天下為公','#2c4f9e','#f6d77a',4.4,1.1,0,7.2,gz+0.75,0,66);
     colliders.push({x:C.x,z:C.z,r:26});
     const lb=label('國立故宮博物院','#3f8f5a','#ffffff',1.6,true);lb.position.set(C.x,H(C.x,C.z)+34,C.z);labels.push(lb);}
-  // 台灣高鐵站（遠方地標）：玻璃站房、銀色弧形屋頂、後方高架軌道與 700T 列車
-  {const C=zAt(90,124),ry=Math.atan2(-C.x,-C.z);const q=grp(C.x,C.z,ry);const OR='#e8702a',SV='#d6dde4',GL='#7fa6c4',WT='#f7f8fa',CN='#c9cdd2';
+  // 台灣高鐵：繞島高架環線（遇山進隧道、過海成橋）＋園區站＋行駛中的 700T 列車
+  {const OR='#e8702a',SV='#d6dde4',GL='#7fa6c4',WT='#f7f8fa',CN='#c9cdd2',RG=THSR.r,TY=THSR.y,N=132,seg=Math.PI*2*RG/N;
+    for(let i=0;i<N;i++){const a=i/N*Math.PI*2,x=Math.sin(a)*RG,z=Math.cos(a)*RG,h=H(x,z);const q=new THREE.Group();q.position.set(x,TY,z);q.rotation.y=a;g.add(q);
+      q.add(mesh(new THREE.BoxGeometry(seg+0.4,1.4,7),CN,0,0,0),mesh(new THREE.BoxGeometry(seg+0.4,1,0.4),'#b5bac0',0,1.1,-3.3),mesh(new THREE.BoxGeometry(seg+0.4,1,0.4),'#b5bac0',0,1.1,3.3),mesh(new THREE.BoxGeometry(seg+0.4,0.2,0.5),'#8d939b',0,0.8,-0.9),mesh(new THREE.BoxGeometry(seg+0.4,0.2,0.5),'#8d939b',0,0.8,0.9));
+      if(i%2===0&&h<TY-1.5){const ph=TY-h+2;q.add(mesh(new THREE.BoxGeometry(2.2,ph,2.2),CN,0,-ph/2-0.4,0),mesh(new THREE.BoxGeometry(2.6,1,6),CN,0,-1.2,0));if(h>0.3)colliders.push({x,z,r:1.5});}
+      const a2=(i+1)/N*Math.PI*2,h2=H(Math.sin(a2)*RG,Math.cos(a2)*RG),inH=v=>v>TY+1;
+      if(inH(h)!==inH(h2)){const pq=new THREE.Group();pq.position.set(Math.sin((a+a2)/2)*RG,TY,Math.cos((a+a2)/2)*RG);pq.rotation.y=(a+a2)/2;g.add(pq);
+        pq.add(mesh(new THREE.BoxGeometry(2,9,2),'#a9aeb4',0,3.6,-4.6),mesh(new THREE.BoxGeometry(2,9,2),'#a9aeb4',0,3.6,4.6),mesh(new THREE.BoxGeometry(2,2,11.2),'#a9aeb4',0,8.6,0),mesh(new THREE.BoxGeometry(0.6,7,7.2),'#2a2f36',inH(h2)?0.7:-0.7,3.4,0));}}
+    // 園區站：站房朝向廣場，後方高架月台接到環線
+    const C=zAt(THSR.deg,128),ry=Math.atan2(-C.x,-C.z);const q=grp(C.x,C.z,ry);
     q.add(mesh(new THREE.BoxGeometry(46,5,22),CN,0,-1.5,2));
     q.add(mesh(new THREE.BoxGeometry(40,8,14),GL,0,5,0));for(let i=0;i<11;i++)q.add(mesh(new THREE.BoxGeometry(0.35,8,0.35),'#eef2f5',-20+i*4,5,7.1));
     q.add(mesh(new THREE.BoxGeometry(41,0.5,15),'#eef2f5',0,2.6,0));
@@ -750,14 +761,19 @@ function buildTaipei(){const g=new THREE.Group();scene.add(g);const labels=[];
     for(let i=0;i<3;i++)q.add(mesh(new THREE.BoxGeometry(5,4.6,0.3),'#4d6a82',-9+i*9,3.3,7.3));
     sign(q,'台灣高鐵  園區站','#ffffff',OR,14,1.8,0,10.6,8.2,0,96,'THSR  Yuanqu Station');
     q.add(mesh(new THREE.BoxGeometry(14.4,0.35,0.2),OR,0,9.55,8.2));
-    const vz=-15,vy=11;q.add(mesh(new THREE.BoxGeometry(84,1.6,7),CN,0,vy,vz),mesh(new THREE.BoxGeometry(84,1,0.4),'#b5bac0',0,vy+1.3,vz-3.3),mesh(new THREE.BoxGeometry(84,1,0.4),'#b5bac0',0,vy+1.3,vz+3.3));
-    for(let i=-3;i<=3;i++)q.add(mesh(new THREE.BoxGeometry(2.4,vy+6,2.4),CN,i*13,(vy-6)/2,vz));
-    q.add(mesh(new THREE.BoxGeometry(44,0.4,3),'#e6e9ec',0,vy+0.95,vz+5),mesh(new THREE.BoxGeometry(44,3.5,0.3),'#9fb3c4',0,vy+2.8,vz+6.4));
-    const ty=vy+3.1;for(let k=0;k<4;k++){const cx=-27+k*13.2;q.add(mesh(new THREE.BoxGeometry(12.6,3.2,3.4),WT,cx,ty,vz),mesh(new THREE.BoxGeometry(12.6,0.35,3.45),OR,cx,ty-0.55,vz),mesh(new THREE.BoxGeometry(11,0.7,3.45),'#2b3440',cx,ty+0.45,vz));}
-    const nose=mesh(new THREE.CylinderGeometry(0.25,1.75,6,12),WT,-36.3,ty-0.1,vz);nose.rotation.z=Math.PI/2;nose.scale.set(1,1,0.95);q.add(nose);
-    const tail=mesh(new THREE.CylinderGeometry(0.25,1.75,6,12),WT,21.9,ty-0.1,vz);tail.rotation.z=-Math.PI/2;q.add(tail);
+    const by=TY-q.position.y;q.add(mesh(new THREE.BoxGeometry(6,3,8),GL,0,by+0.5,-11),mesh(new THREE.BoxGeometry(6.4,0.4,8.4),'#eef2f5',0,by+2.2,-11));
+    {const pc=zAt(THSR.deg,RG-6.5),pq=new THREE.Group();pq.position.set(pc.x,TY,pc.z);pq.rotation.y=THSR.deg*Math.PI/180;g.add(pq);
+      pq.add(mesh(new THREE.BoxGeometry(56,1.2,5.6),'#e6e9ec',0,0.4,0),mesh(new THREE.BoxGeometry(56,0.3,0.3),'#f0bd2e',0,1.05,-2.6));
+      for(let i=-3;i<=3;i++)pq.add(mesh(new THREE.BoxGeometry(0.4,5,0.4),'#9aa3ad',i*8,3.4,1.8));
+      const cv=mesh(new THREE.CylinderGeometry(5,5,58,20,1,false,0,Math.PI),SV,0,5.6,0);cv.rotation.z=Math.PI/2;cv.scale.set(0.3,1,1);pq.add(cv);}
     colliders.push({x:C.x,z:C.z,r:23});
-    const lb=label('台灣高鐵','#e8702a','#ffffff',1.6,true);lb.position.set(C.x,H(C.x,C.z)+30,C.z);labels.push(lb);}
+    const lb=label('台灣高鐵','#e8702a','#ffffff',1.6,true);lb.position.set(C.x,H(C.x,C.z)+30,C.z);labels.push(lb);
+    // 列車（獨立於合併的地景，之後每幀沿環線前進）
+    const tr=new THREE.Group();scene.add(tr);THSR.cars=[];
+    for(let k=0;k<THSR.n;k++){const c=new THREE.Group();tr.add(c);
+      c.add(mesh(new THREE.BoxGeometry(12.6,3.2,3.4),WT,0,0,0),mesh(new THREE.BoxGeometry(12.6,0.35,3.45),OR,0,-0.55,0),mesh(new THREE.BoxGeometry(11,0.7,3.45),'#2b3440',0,0.45,0));
+      if(k===0||k===THSR.n-1){const sd=k===0?1:-1;const ns=mesh(new THREE.CylinderGeometry(0.25,1.75,6,12),WT,sd*9.3,-0.1,0);ns.rotation.z=-sd*Math.PI/2;c.add(ns);c.add(mesh(new THREE.BoxGeometry(2.2,0.7,2.6),'#2b3440',sd*7.4,0.75,0));}
+      THSR.cars.push(c);}}
   // 捷運站出入口
   {const st={x:-15.6,z:9},ry=Math.atan2(-st.x,-st.z);const q=grp(st.x,st.z,ry);
     q.add(mesh(new THREE.BoxGeometry(5.6,0.3,4.6),'#c9ced6',0,0.15,0),mesh(new THREE.BoxGeometry(4.2,1.4,3.2),'#3a4250',0,-0.4,0));
@@ -2035,7 +2051,7 @@ function loop(){
   for(const k in FX.houseBang){const b=FX.houseBang[k];if(b.visible)b.position.y=9.6+Math.abs(Math.sin(t*3))*0.4;}
   ROTORS.forEach((r,i)=>{r.rotation.z=t*(1.1+i*0.07);});
   BEACONS.forEach(b=>{b.cr.rotation.y=t*1.2;b.cr.position.y=b.y+2.2+Math.sin(t*2)*0.2;b.ring.position.y=b.cr.position.y;b.ring.scale.setScalar(1+Math.sin(t*2)*0.06);});
-  stepCamera(dt,t);stepCtxFloat(dt,t);pubPos2(t);
+  stepCamera(dt,t);stepCtxFloat(dt,t);stepTrain(t);pubPos2(t);
   if(S.phase!=='lobby'&&!uiBusy&&!overlayOpen()){const n=nearest();if(n!==promptNpc){promptNpc=n;$('prompt').hidden=!n;if(n){const act=activeNpc(n);
       $('promptTxt').textContent=n.kind==='house'?(n.co===S.co?'你的公司':act?`拜訪 ${n.name}（邀請合作）`:`看看 ${n.name}`):n.kind==='shuo'?`和 ${ROUNDS[S.round].data[S.co].opts[n.k].s}守護者 說話`:n.kind==='plan'?`聽 方案${'AB'[n.pk]} 的介紹`:
         n.kind==='prof'?'請教 思華老師':n.kind==='board'?'看 規則布告欄':n.kind==='beacon'?'使用 傳送信標':n.kind==='folk'?`和 ${n.name} 聊聊`:'和 主持人 說話';}}}
