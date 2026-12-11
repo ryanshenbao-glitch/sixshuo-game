@@ -57,6 +57,9 @@ button{font-family:var(--f);color:inherit}
 #mapCard .hint{font-size:13px;color:#7a7364;margin-top:8px}
 #mapX{position:absolute;top:10px;right:12px;border:0;background:#efe6d2;border-radius:50%;width:38px;height:38px;font-size:20px;cursor:pointer}
 #dots{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);padding:8px 14px;gap:7px;pointer-events:none}
+#sitBar{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(640px,calc(100vw - 420px));white-space:normal;padding:9px 16px;gap:10px;align-items:flex-start;pointer-events:none;font-size:14.5px;line-height:1.55;text-align:left}
+#sitBar[hidden]{display:none!important}
+#sitTag{flex:none;background:var(--sc,#20b2a4);color:#fff;border-radius:999px;padding:1px 10px;font-size:12.5px;margin-top:2px}
 #dots i{width:12px;height:12px;border-radius:50%;background:var(--line);display:block;transition:transform .3s}
 #dots i.done{background:var(--c)}
 #dots i.cur{background:var(--c);transform:scale(1.45);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c)}
@@ -210,6 +213,7 @@ th{color:var(--ink2);font-weight:400;font-size:13px}
   #dots span{display:none}
   #dots{left:max(12px,env(safe-area-inset-left,0px));transform:none;top:calc(150px + env(safe-area-inset-top,0px));padding:7px 10px;gap:5px}
   #dots i{width:9px;height:9px}
+  #sitBar{top:calc(186px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));right:86px;transform:none;width:auto;font-size:12.5px;padding:7px 11px}
   #meName{max-width:118px;overflow:hidden;text-overflow:ellipsis}
   #netBub{max-width:150px}
   #netTxt{overflow:hidden;text-overflow:ellipsis}
@@ -262,6 +266,7 @@ body.talk #jBtn,body.talk #vBtn{display:none!important}
     <div class="bub"><span class="ic star">★</span><b id="scV">0</b><small>/ 10 策略分</small></div>
   </div>
   <div class="bub" id="dots" hidden></div>
+  <div class="bub" id="sitBar" hidden><b id="sitTag">你的處境</b><span id="sitTxt"></span></div>
   <div id="hudR" hidden>
     <div class="bub" id="netBub"><i></i><span id="netTxt">單人模式</span></div>
     <div class="bub" id="timerBub" hidden><span class="ic clock">⏱</span><small>本回合剩</small><b id="timerTxt" class="num">1:30</b></div>
@@ -445,6 +450,20 @@ const P8={
  med:[pl(5,'限水日個別照護安排','護理師與病患逐一確認誰能改為遠距、誰需要接送，再追蹤高齡及行動不便者是否完成就診。','價值說','人本需求：成效取決於不同處境的病患能否實際取得照護。'),pl(8,'旱季社區照護網','由居民指出最容易中斷就醫的地區，串接診所、醫院、交通與社區據點，共同試辦轉介接送，並安排後續經費與維護窗口。','生態說','生命共同體：從地方需求出發，把原本分散的服務組成能長期運作的照護網。')],
  mfg:[pl(5,'找出工廠與住戶搶水的時段','操作員、住戶與水務人員一起核對清洗紀錄和低水壓時間，整理成可更新的地方用水圖，再據此調整排程。','資源說','場域知識、集體智慧：把三方各自知道的事情接起來，找出單看廠內水表無法辨識的原因。'),pl(8,'用可查驗的承諾取得續營資格','審查會已把取水上限列為續營條件。工廠投資獨立水表及超額自動降載設備，接受外部查核，以履約紀錄取得下一期營運資格。','結構說','正當性：企業能否繼續在當地營運，取決於它能否滿足地方認可的准入條件。')]
 };
+/* 各家每回合的處境（事件衝擊＋背景，一句話），顯示在畫面上方；還沒寫的公司就不顯示 */
+const SIT={
+ mfg:[
+  '開源 AI 讓對手也能推出低價的工廠管理系統，大客戶要你八週內導入三間工廠，你卻每接一間新廠都得重新開發一次。',
+  'AI 訂單暴增、產線全速趕工，園區對外網路卻反覆中斷，遠端瑕疵判讀斷線，出貨品質正面臨考驗。',
+  '對手高薪挖角，產線精密調機全靠少數資深技師的手感，技師一走，新廠專案的交付就停擺。',
+  '夏季限電、碳費上路，客戶的訂單照樣要交；問題不再只是賺不賺錢，而是工廠還能不能被允許繼續運轉。',
+  '園區擴張讓你接到更多訂單，周邊社區的公共設備卻常常壞了沒零件可換；地方想知道，你的製造專長能為他們留下什麼。',
+  '國際調查揭露園區的永續承諾和實際營運有落差，客戶重審整條 AI 供應鏈；就算你沒有違規，也可能被合作夥伴牽連而失去訂單。',
+  '國際買方要你拿出可核對的減碳成果：同樣的合格產量，排放真的下降，而不是靠少生產或多排夜班換來的。',
+  '旱季減少供水、營運許可審查在即；工廠總用水量降了，但改到傍晚清洗設備，讓附近住戶煮飯時沒水可用。'
+ ]
+};
+const sitOf=(co,r)=>(SIT[co]&&SIT[co][r])||'';
 /* 合作回合配對表 */
 const GRADE2={'green|mfg':'S','cloud|green':'S','chip|server':'A','chip|cloud':'A','chip|mfg':'A','green|server':'A','cloud|server':'A','med|server':'A','mfg|server':'A','cloud|med':'A','cloud|mfg':'A','chip|green':'B','chip|med':'B','med|mfg':'B','green|med':'C'};
 const DESC2={'green|mfg':'綠能提供場站的運轉限制，智慧製造將既有備援規則接進支援本地操作的控制器。斷線時，場站能依本地規則繼續運轉。','cloud|green':'綠能提供本地場站資料與排程規則，資料中心在園區內算出當日排程，場站人員能照表操作，完成每日調度。','chip|server':'讓影像辨識模型在本地伺服器上運行，能輸出辨識結果，還要接回產線的檢查流程。','chip|cloud':'讓常用模型改在本地晶片上處理單筆任務，跨據點的工作分派仍待恢復。','chip|mfg':'在機台旁恢復一種常見瑕疵的辨識，其餘瑕疵仍要人工檢查。','green|server':'用本地伺服器接回場站感測資料，讓人員看得到即時異常，排程仍得另外處理。','cloud|server':'用園區內的伺服器和暫存資料恢復查詢，外部資料更新仍要等連線恢復。','med|server':'用院內設備恢復影像初篩，醫護人員可以查看初篩結果，仍要手動帶回原有判讀流程。','mfg|server':'恢復產線感測資料的收集和基本告警，原本由遠端系統負責的異常分析仍未恢復。','cloud|med':'把影像分析搬到院內，醫師能查看分析結果，送件與覆核紀錄仍需接回院內系統。','cloud|mfg':'恢復單廠的品質分析，仍無法比對其他廠區的資料來追查共同異常。','chip|green':'測出低功耗模組能讀取場站資料，還需要接入現場控制器才能用於調度。','chip|med':'驗證模型能在本地晶片上跑，還缺院內部署與醫師可操作的介面。','med|mfg':'做出符合醫護流程的離線操作介面樣品，院內分析系統尚未接上。','green|med':'雙方各有場站調度和醫療判讀的專長，這次還找不到能靠兩家一起恢復的工作。'};
@@ -920,7 +939,7 @@ function refreshGuardBoards(rd){NPCS.filter(n=>n.kind==='shuo'&&n.gb).forEach(n=
   const d=rd.data[S.co],o=d.opts[n.k],gone=S.removed.includes(n.k),key=S.round+'|'+S.co+'|'+n.k+'|'+gone;
   if(n.gb.key!==key){n.gb.key=key;n.gb.mat.map.dispose();n.gb.mat.map=guardBoardTex(gone?o.s+'（已刪除）':o.s,gone?'#b9b2a1':TH[o.s].color,'',o.a,gone);n.gb.mat.needsUpdate=true;}
   if(n.lb)n.lb.visible=false;});
-  const on=!!rd&&rd.type==='risk'&&!!S.co&&!!rd.data[S.co];setCtxFloat(on?(rd.data[S.co].ctx||'你的公司：'+COMP[CI[S.co]].name):'');}
+  const on=!!rd&&rd.type==='risk'&&!!S.co&&!!rd.data[S.co];setCtxFloat(on?(sitOf(S.co,S.round)||rd.data[S.co].ctx||'你的公司：'+COMP[CI[S.co]].name):'');}
 
 /* 玩家與其他真人 */
 const P={x:0,z:13,y:0,vy:0,ry:Math.PI,tx:null,tz:null,goNpc:null,run:false};
@@ -1091,6 +1110,7 @@ function banner(top,big,color){$('bnTop').textContent=top;$('bnBig').textContent
 
 /* HUD */
 function hud(){if(!S.co)return;$('capV').textContent=S.cap;$('scV').textContent=S.sc;
+  {const t=S.round<ROUNDS.length?sitOf(S.co,S.round):'';$('sitTxt').textContent=t;$('sitBar').style.setProperty('--sc',coOf(S.co).color);$('sitBar').hidden=!t||$('dots').hidden;}
   $('dots').innerHTML=ROUNDS.map((rd,i)=>`<i class="${i<S.round?'done':i===S.round?'cur':''}" style="--c:${rCol(rd)}" title="第 ${i+1} 回合"></i>`).join('')+(S.round<ROUNDS.length?`<span>第 ${S.round+1} 回合・${TYPENAME[ROUNDS[S.round].type]}</span>`:'<span>八回合完成</span>');}
 
 /* ───────── 連線：Firebase Realtime Database ───────── */
@@ -1182,7 +1202,7 @@ function startGame(resumed){
   if(meRef)meRef.set(JSON.parse(JSON.stringify({nick:S.nick,co:S.co,round:S.round,cap:S.cap,sc:S.sc,advUsed:S.advUsed,online:true,x:0,z:11,ry:Math.PI,picks:resumed?S.picks:null})));
   makeMe();P.x=0;P.z=11;P.ry=Math.PI;
   const i=CI[S.co];$('meIc').style.background=COMP[i].color;$('meIc').textContent=COMP[i].short.slice(0,1);$('meName').textContent=`${COMP[i].name}・${S.nick}`;
-  ['hudL','dots','hudR'].forEach(id=>$(id).hidden=false);
+  ['hudL','dots','hudR'].forEach(id=>$(id).hidden=false);hud();
   if(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||'ontouchstart' in window){$('joy').hidden=false;$('aBtn').hidden=false;$('jBtn').hidden=false;$('vBtn').hidden=false;}else $('keys').hidden=false;
   netBadge();hud();S.botsDone=-1;S.bots={};S.botPick={};
   if(S.round>=ROUNDS.length){ending();return;}
@@ -1824,7 +1844,7 @@ async function beginRound(){
 }
 function useAdv(){S.advUsed=true;push({advUsed:true});}
 function eventCard(){const rd=ROUNDS[S.round],me=coOf(S.co);
-  let ctx='';if(rd.type==='risk'&&rd.data[S.co].ctx)ctx=`<div class="note"><b>你的處境：</b>${rd.data[S.co].ctx}</div>`;if(rd.hand)ctx=`<div class="note"><b>你的手卡：</b>${rd.hand[S.co]}</div>`;
+  let ctx='';{const st=sitOf(S.co,S.round)||(rd.type==='risk'&&rd.data[S.co].ctx)||'';if(st)ctx=`<div class="note"><b>你的處境：</b>${st}</div>`;}if(rd.hand)ctx+=`<div class="note"><b>你的手卡：</b>${rd.hand[S.co]}</div>`;
   const task=rd.type==='coop'?`這回合是<b>合作回合</b>。走到其他公司門口邀請一家配對，雙方各投入 1～6 資本。鎖定後才公布等級：S、A 級各得 1 策略分；雙方拿回本金，再各拿配對綜效。也可以找主持人說這回合不合作。`
     :rd.type==='invest'?`這回合是<b>永續投資</b>。回你公司門口，兩位方案顧問各拿一張方案卡（5 或 8 資本）。付費買一張，再判斷它屬於九說的哪一說：答對 5 資本方案得 1 分、8 資本方案得 2 分；答錯不得分，退回 2 或 4 資本。也可以保留資本不投資。你目前有 <b>${S.cap}</b> 資本。`
     :`這回合是<b>事件＋說</b>。廣場上五位守護者，各舉著${me.name}在這回合可以用的一說。走過去聽聽他們的做法，選一個。答中主持人答案得 1 策略分，<b>每回合只能選一次</b>。`;
