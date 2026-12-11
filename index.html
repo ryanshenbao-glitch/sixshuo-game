@@ -1933,7 +1933,7 @@ $('skipWait').addEventListener('click',()=>{S.skipWait=true;checkWait();});
 function resultOf(co,pick,r,mine){
   const rd=ROUNDS[r];if(!pick)return {sc:0,cap:0,txt:'還在思考'};
   if(pick.res&&!mine)return pick.res;
-  if(pick.kind==='risk'){const d=rd.data[co];const ok=pick.ch.includes(d.best);return {sc:ok?1:0,cap:0,ok,txt:pick.ch.length?`選了${pick.ch.map(k=>d.opts[k].s).join('、')}`:'時間到，沒有選說'};}
+  if(pick.kind==='risk'){const d=rd.data[co];const ch=Array.isArray(pick.ch)?pick.ch:[];const ok=ch.includes(d.best);return {sc:ok?1:0,cap:0,ok,txt:ch.length?`選了${ch.map(k=>d.opts[k].s).join('、')}`:'時間到，沒有選說'};}
   if(pick.kind==='coop'){if(!pick.partner)return {sc:0,cap:0,txt:'這回合沒有合作'};
     let g=rd.grades[pairKey(co,pick.partner)];if(pick.up)g=upG(g);const tot=Math.min(12,(pick.bet||1)+(pick.pbet||1));const extra=EXTRA[g][Math.max(0,tot-2)];
     let sc=(g==='S'||g==='A')?1:0,med=false;if(!sc&&g==='B'&&co==='med'&&mine&&!S.advUsed){sc=1;med=true;}
@@ -1966,7 +1966,7 @@ async function reveal(){
   S.cap+=res.cap;S.sc+=res.sc;pick.res=res;push({cap:S.cap,sc:S.sc,['picks/'+r]:pick});hud();chime(res.sc>0);
   let head,detail='';const d=rd.type==='risk'?myRisk():null;
   if(rd.type==='risk'){const best=d.opts[d.best];head=res.ok?'答對了！得 1 分':'這回合沒答中';
-    detail=`<div class="note"><b>主持人答案：${best.s}</b>。${esc(d.why)}</div><p>你${res.txt}。${pick.ch.filter(k=>k!==d.best).map(k=>`<br>${d.opts[k].s}：${esc(d.opts[k].n)}`).join('')}</p>`;}
+    detail=`<div class="note"><b>主持人答案：${best.s}</b>。${esc(d.why)}</div><p>你${res.txt}。${(pick.ch||[]).filter(k=>k!==d.best).map(k=>`<br>${d.opts[k].s}：${esc(d.opts[k].n)}`).join('')}</p>`;}
   else if(rd.type==='coop'){head=pick.partner?`${coOf(S.co).short} × ${coOf(pick.partner).short}：${res.g} 級`:'這回合沒有合作';
     if(pick.partner){const key=pairKey(S.co,pick.partner);detail=`<div class="note">${esc(rd.desc[key])}</div><p>你投入 ${pick.bet}，對方投入 ${pick.pbet}。雙方拿回本金，各拿配對綜效 <b>${res.cap}</b> 資本。${res.sc?'S、A 級得 1 策略分。':'B、C 級不得分。'}${res.med?'你用了「臨床信任」，B 級也得 1 分。':''}</p>`;
       const bestP=COMP.filter(c=>c.id!==S.co&&rd.grades[pairKey(S.co,c.id)]==='S').map(c=>c.name);if(res.g!=='S')detail+=`<p class="note">這回合${coOf(S.co).name}的 S 級夥伴：${bestP.length?bestP.join('、'):'沒有，A 級就是最好的選擇'}。</p>`;}}
