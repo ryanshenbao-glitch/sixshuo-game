@@ -1962,8 +1962,10 @@ function simRound(k){
 async function reveal(){
   if(S.phase!=='wait')return;S.phase='reveal';$('waitBub').hidden=true;
   const r=S.round,rd=ROUNDS[r],pick=S.picks[r];simBots(r);
-  const res=resultOf(S.co,pick,r,true);if(res.med)useAdv();
-  S.cap+=res.cap;S.sc+=res.sc;pick.res=res;push({cap:S.cap,sc:S.sc,['picks/'+r]:pick});hud();chime(res.sc>0);
+  /* 這回合已經結算過（例如亮牌時重新整理）：只重新顯示結果，不再加分 */
+  const settled=!!pick.res;const res=settled?pick.res:resultOf(S.co,pick,r,true);
+  if(!settled){if(res.med)useAdv();S.cap+=res.cap;S.sc+=res.sc;pick.res=res;push({cap:S.cap,sc:S.sc,['picks/'+r]:pick});}
+  hud();chime(res.sc>0);
   let head,detail='';const d=rd.type==='risk'?myRisk():null;
   if(rd.type==='risk'){const best=d.opts[d.best];head=res.ok?'答對了！得 1 分':'這回合沒答中';
     detail=`<div class="note"><b>主持人答案：${best.s}</b>。${esc(d.why)}</div><p>你${res.txt}。${(pick.ch||[]).filter(k=>k!==d.best).map(k=>`<br>${d.opts[k].s}：${esc(d.opts[k].n)}`).join('')}</p>`;}
