@@ -1747,7 +1747,7 @@ function tickTimer(){const el=$('timerBub');if(!live()||!S.deadline){el.hidden=t
   if(left<=0)timeUp();}
 function timeUp(){if(!live())return;const rd=ROUNDS[S.round];
   if(S.inviting&&roomRef){roomRef.child('inv/'+S.inviting.id).update({st:'x'});}S.inviting=null;
-  const pick=rd.type==='risk'?{kind:'risk',ch:(S.cur&&S.cur.ch.length)?S.cur.ch.slice():[]}:rd.type==='coop'?{kind:'coop',partner:null}:{kind:'invest',plan:-1};
+  const pick=rd.type==='risk'?((S.cur&&S.cur.ch.length)?{kind:'risk',ch:S.cur.ch.slice()}:{kind:'risk',ch:[],timeout:true,sc:0}):rd.type==='coop'?{kind:'coop',partner:null}:{kind:'invest',plan:-1};
   S.phase='act';submit(pick);
   if(D)closeDlg(-1);if(cardRes)closeCard(null);if(!$('phone').hidden)togglePhone(false);
   toast('時間到！這回合用你目前的決定結算。',3600);chime(false);}
