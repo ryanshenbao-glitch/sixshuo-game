@@ -1111,21 +1111,25 @@ function hud(){if(!S.co)return;$('capV').textContent=S.cap;$('scV').textContent=
 
 /* ───────── 連線：Firebase Realtime Database ───────── */
 const FB_CFG={apiKey:"AIzaSyBLZt8ar5ozKam6CEWQraIeemWK9cCUWiQ",authDomain:"earth-partners.firebaseapp.com",databaseURL:"https://earth-partners-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"earth-partners",storageBucket:"earth-partners.firebasestorage.app",messagingSenderId:"140494852296",appId:"1:140494852296:web:41bfe557f458ee3b2555fd"};
-let db=null,roomRef=null,meRef=null,netTried=false;const players={};let invs={};
+let db=null,roomRef=null,meRef=null,netTried=false,tOff=0;const players={};let invs={};
 const uid=(()=>{if(/[?&]tab\b/.test(location.search)){try{let v=sessionStorage.getItem('six-uid');if(!v){v='t'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('six-uid',v);}return v;}catch(e){}}
   let v=lsGet('six-uid');if(!v){v='u'+Math.random().toString(36).slice(2,12);lsSet('six-uid',v);}return v;})();
 function loadScript(src){return new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=rej;document.head.appendChild(el);});}
 async function netInit(){try{const V='10.12.2';await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-app-compat.js`);await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-database-compat.js`);
-  db=firebase.initializeApp(FB_CFG).database();}catch(e){db=null;}netTried=true;}
+  db=firebase.initializeApp(FB_CFG).database();db.ref('.info/serverTimeOffset').on('value',s=>{tOff=s.val()||0;});}catch(e){db=null;}netTried=true;}
 function joinRoom(code){
-  if(roomRef){roomRef.child('players').off();roomRef.child('inv').off();}
+  if(roomRef){roomRef.child('players').off();roomRef.child('inv').off();if(meRef){try{meRef.child('online').onDisconnect().cancel();}catch(e){}if(players[uid]&&players[uid].online)meRef.update({online:false}).catch(()=>{});}}
   S.room=code;roomRef=db.ref('rooms/'+code);meRef=roomRef.child('players/'+uid);lsSet('six-room',code);
+  meRef.child('online').onDisconnect().set(false);/* 換房間時也要登記：關掉網頁後這個房間的紀錄才會變離線 */
   roomRef.child('players').on('value',s=>{for(const k in players)delete players[k];Object.assign(players,s.val()||{});onPlayers();});
   roomRef.child('inv').on('value',s=>{invs=s.val()||{};onInvs();});
-  db.ref('.info/connected').on('value',s=>{if(s.val()&&meRef){meRef.child('online').onDisconnect().set(false);if(S.co)meRef.child('online').set(true);}netBadge();});
+  if(!joinRoom.hooked){joinRoom.hooked=true;db.ref('.info/connected').on('value',s=>{if(s.val()&&meRef){meRef.child('online').onDisconnect().set(false);if(S.co&&S.phase!=='lobby')meRef.update({online:true,seen:firebase.database.ServerValue.TIMESTAMP});}netBadge();});}
 }
+/* 心跳：在園區裡每 20 秒更新一次「最後出現時間」；超過 60 秒沒更新就當作已離開（處理網頁關掉但沒被標成離線的情況） */
+const fresh=p=>!!p.seen&&(Date.now()+tOff)-p.seen<60000;
+setInterval(()=>{if(meRef&&S.co&&S.phase!=='lobby')meRef.update({seen:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});if(roomRef){if(S.phase==='lobby')netBadge();else onPlayers();}},20000);
 function push(patch){if(meRef)meRef.update(JSON.parse(JSON.stringify(patch))).catch(()=>toast('連線不穩，資料可能沒存到。'));}
-const humans=()=>Object.entries(players).filter(([id,p])=>id!==uid&&p&&p.online&&p.co&&CI[p.co]!=null);
+const humans=()=>Object.entries(players).filter(([id,p])=>id!==uid&&p&&p.online&&fresh(p)&&p.co&&CI[p.co]!=null);
 function humanOf(co){const h=humans().find(([,p])=>p.co===co);return h?h[1]:null;}
 /* 有人選過的公司永遠不當電腦代打，就算那組暫時離線（例如手機鎖屏） */
 function humanAny(co){const l=Object.entries(players).filter(([id,p])=>id!==uid&&p&&p.co===co&&p.round!=null);return ((l.find(([,p])=>p.online)||l[0])||[])[1]||null;}
@@ -1195,7 +1199,7 @@ async function onLobby(v){
 }
 function startGame(resumed){
   S.phase='intro';
-  if(meRef)meRef.set(JSON.parse(JSON.stringify({nick:S.nick,co:S.co,round:S.round,cap:S.cap,sc:S.sc,advUsed:S.advUsed,online:true,x:0,z:11,ry:Math.PI,picks:resumed?S.picks:null})));
+  if(meRef)meRef.set(JSON.parse(JSON.stringify({nick:S.nick,co:S.co,round:S.round,cap:S.cap,sc:S.sc,advUsed:S.advUsed,online:true,seen:Date.now()+tOff,x:0,z:11,ry:Math.PI,picks:resumed?S.picks:null})));
   makeMe();P.x=0;P.z=11;P.ry=Math.PI;
   const i=CI[S.co];$('meIc').style.background=COMP[i].color;$('meIc').textContent=COMP[i].short.slice(0,1);$('meName').textContent=`${COMP[i].name}・${S.nick}`;
   ['hudL','dots','hudR'].forEach(id=>$(id).hidden=false);hud();
@@ -1883,7 +1887,7 @@ async function talkHouse(n){
   if(rd.type!=='coop'||S.phase!=='act'){await dialog(c.name,c.color,h?`這是 ${h.nick||'另一組'} 的公司。`:`這是${c.name}（電腦代打）的公司。合作回合可以來這裡邀請他們。`);return;}
   const hand=rd.hand?`\n他們的手卡：${rd.hand[n.co]}`:`\n核心：${c.core}；需要：${c.need}`;
   if(h){ // 真人
-    if(!h.online){await dialog(c.name,c.color,`${h.nick||'這一組'}目前離線（可能手機鎖屏了），先找別家吧。`);return;}
+    if(!h.online||!fresh(h)){await dialog(c.name,c.color,`${h.nick||'這一組'}目前離線（可能手機鎖屏或關掉網頁了），先找別家吧。`);return;}
     if(h.round!==S.round||(h.picks&&h.picks[S.round])){await dialog(c.name,c.color,`${h.nick||'這一組'}現在不在這個回合，或已經完成配對了，找別家吧。`);return;}
     if(Object.values(invs).some(v=>v&&v.r===S.round&&v.st==='p'&&(v.to===n.co||v.from===n.co))){await dialog(c.name,c.color,'他們正在跟別家談合作，等等再來，或找別家。');return;}
     const i=await dialog(c.name,c.color,`要邀請 ${h.nick||'這一組'}（真人）合作嗎？${hand}`,['送出合作邀請','再想想']);if(i!==0)return;
