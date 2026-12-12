@@ -1874,7 +1874,7 @@ async function talkHouse(n){
     const bet=await askBet();if(!bet)return;
     let force=false;if(S.co==='chip'&&!S.advUsed){const j=await dialog('主持人 阿綠',HOSTC,'你有初始優勢「關鍵技術」：要讓對方不能拒絕嗎？全場只能用 1 次。',['使用關鍵技術','不用']);if(j===0){useAdv();force=true;}}
     const up=await askGreenUp();
-    const id=`r${S.round}_${S.co}_${n.co}`;await roomRef.child('inv/'+id).set({r:S.round,from:S.co,to:n.co,fb:bet,st:'p',force,up});
+    const id=`r${S.round}_${S.co}_${n.co}_${Date.now().toString(36)}`;/* 每次邀請都用新的編號，被拒絕後再邀才會跳出來 */await roomRef.child('inv/'+id).set({r:S.round,from:S.co,to:n.co,fb:bet,st:'p',force,up});
     S.phase='inviting';S.inviting={id,co:n.co,bet};refreshWorld();
     const v=await card({top:'合作邀請',title:`等 ${esc(h.nick||c.name)} 回覆`},TH['互賴說'].color,`<p>你投入 <b>${bet}</b> 資本，邀請${c.name}合作。對方答應後雙方就鎖定，等大家都配對完才公布等級。</p>${force?'<p class="note">你用了「關鍵技術」，對方不能拒絕。</p>':''}`,[['取消邀請','cancel','ghost']]);
     if(v==='cancel'&&S.inviting){roomRef.child('inv/'+id).update({st:'x'});S.inviting=null;S.phase='act';refreshWorld();if(force){S.advUsed=false;push({advUsed:false});}if(up){S.advUsed=false;push({advUsed:false});}}
