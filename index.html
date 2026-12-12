@@ -1874,8 +1874,10 @@ async function talkHouse(n){
     const bet=await askBet();if(!bet)return;
     let force=false;if(S.co==='chip'&&!S.advUsed){const j=await dialog('主持人 阿綠',HOSTC,'你有初始優勢「關鍵技術」：要讓對方不能拒絕嗎？全場只能用 1 次。',['使用關鍵技術','不用']);if(j===0){useAdv();force=true;}}
     const up=await askGreenUp();
+    {const h2=humanAny(n.co);if(!live()||Object.values(invs).some(v=>v&&v.r===S.round&&v.st==='p'&&(v.to===n.co||v.from===n.co))||(h2&&h2.picks&&h2.picks[S.round])){
+      if(force||up){S.advUsed=false;push({advUsed:false});}await dialog(c.name,c.color,'就在剛剛，他們已經在跟別家談合作了，找別家吧。');return;}}
     const id=`r${S.round}_${S.co}_${n.co}_${Date.now().toString(36)}`;/* 每次邀請都用新的編號，被拒絕後再邀才會跳出來 */await roomRef.child('inv/'+id).set({r:S.round,from:S.co,to:n.co,fb:bet,st:'p',force,up});
-    S.phase='inviting';S.inviting={id,co:n.co,bet};refreshWorld();
+    S.phase='inviting';S.inviting={id,co:n.co,bet,force,up};refreshWorld();
     const v=await card({top:'合作邀請',title:`等 ${esc(h.nick||c.name)} 回覆`},TH['互賴說'].color,`<p>你投入 <b>${bet}</b> 資本，邀請${c.name}合作。對方答應後雙方就鎖定，等大家都配對完才公布等級。</p>${force?'<p class="note">你用了「關鍵技術」，對方不能拒絕。</p>':''}`,[['取消邀請','cancel','ghost']]);
     if(v==='cancel'&&S.inviting){roomRef.child('inv/'+id).update({st:'x'});S.inviting=null;S.phase='act';refreshWorld();if(force){S.advUsed=false;push({advUsed:false});}if(up){S.advUsed=false;push({advUsed:false});}}
     return;}
@@ -1901,8 +1903,21 @@ async function talkAdvisor(n){
 function onInvs(){
   if(S.inviting){const v=invs[S.inviting.id];if(v&&v.st==='ok'){const inv=S.inviting;S.inviting=null;closeCard(null);
       dialog(coOf(inv.co).name,coOf(inv.co).color,'對方接受了！雙方都已鎖定，等大家配對完就公布等級。');submit({kind:'coop',partner:inv.co,bet:inv.bet,pbet:v.tb,up:!!v.up});}
-    else if(v&&v.st==='no'){const inv=S.inviting;S.inviting=null;closeCard(null);S.phase='act';refreshWorld();dialog(coOf(inv.co).name,coOf(inv.co).color,'對方婉拒了，可以再去找別家。');}}
+    else if(v&&(v.st==='no'||v.st==='busy')){const inv=S.inviting;S.inviting=null;closeCard(null);S.phase='act';refreshWorld();refundAdv(inv);
+      dialog(coOf(inv.co).name,coOf(inv.co).color,v.st==='busy'?'對方已經和別家鎖定合作了，可以再去找別家。':'對方婉拒了，可以再去找別家。');}
+    else if(v&&v.st==='p'){ // 雙方同時互邀：編號較大的一方自動接受對方的邀請
+      const m=Object.entries(invs).find(([id,w])=>w&&w.r===S.round&&w.st==='p'&&w.from===S.inviting.co&&w.to===S.co);
+      if(m&&m[0]<S.inviting.id){const [mid,w]=m;const inv=S.inviting;S.inviting=null;S.handledInv[mid]=1;
+        roomRef.child('inv/'+mid).transaction(x=>x&&x.st==='p'?{...x,tb:inv.bet,st:'ok',up:!!(x.up||inv.up)}:undefined).then(r=>{
+          roomRef.child('inv/'+inv.id).update({st:'x'});closeCard(null);
+          if(r.committed){dialog(coOf(w.from).name,coOf(w.from).color,'你們剛好同時邀請對方，已經自動配成一組！');submit({kind:'coop',partner:w.from,bet:inv.bet,pbet:w.fb,up:!!(w.up||inv.up)});}
+          else{S.phase='act';refreshWorld();refundAdv(inv);}});}}}
+  else if(S.phase==='wait'&&S.picks[S.round]&&S.picks[S.round].kind==='coop')rejectPending();
 }
+/* 已經鎖定合作：把別人寄給我、還在等的邀請都回絕，讓他們不用一直等 */
+function rejectPending(){if(!roomRef)return;Object.entries(invs).forEach(([id,v])=>{if(v&&v.to===S.co&&v.r===S.round&&v.st==='p')roomRef.child('inv/'+id).transaction(x=>x&&x.st==='p'?{...x,st:'busy'}:undefined);});}
+/* 邀請沒成功時，把這次用掉的初始優勢還回來 */
+function refundAdv(inv){if(inv&&(inv.force||inv.up)){S.advUsed=false;push({advUsed:false});}}
 async function checkIncoming(){
   if(S.phase!=='act'||uiBusy||overlayOpen()||!roomRef)return;
   const e=Object.entries(invs).find(([id,v])=>v&&v.to===S.co&&v.r===S.round&&v.st==='p'&&!S.handledInv[id]);if(!e)return;
@@ -1913,12 +1928,13 @@ async function checkIncoming(){
   if(i===1){roomRef.child('inv/'+id).update({st:'no'});return;}
   let bet=await askBet();if(!bet)bet=inv.force?1:null;if(!bet){roomRef.child('inv/'+id).update({st:'no'});return;}
   const upMe=await askGreenUp();const up=!!inv.up||upMe;
-  await roomRef.child('inv/'+id).update({tb:bet,st:'ok',up});
+  const r=await roomRef.child('inv/'+id).transaction(x=>x&&x.st==='p'?{...x,tb:bet,st:'ok',up}:undefined);
+  if(!r.committed){await dialog('合作邀請',TH['互賴說'].color,'對方剛剛取消了邀請，或時間到了，這次合作沒有成立。');return;}
   submit({kind:'coop',partner:inv.from,bet,pbet:inv.fb,up});
 }
 
 /* 送出、等待、亮牌 */
-function submit(pick){if(S.phase!=='act'&&S.phase!=='inviting')return;S.picks[S.round]=pick;push({['picks/'+S.round]:pick});S.phase='wait';S.waitT0=Date.now();refreshWorld();
+function submit(pick){if(S.phase!=='act'&&S.phase!=='inviting')return;S.picks[S.round]=pick;push({['picks/'+S.round]:pick});if(pick.kind==='coop'&&pick.partner)rejectPending();S.phase='wait';S.waitT0=Date.now();refreshWorld();
   toast(humans().length?'已送出。等其他組選完就一起亮牌。':'已送出，準備亮牌。');setTimeout(checkWait,humans().length?400:1200);}
 function pendingHumans(){return humans().filter(([,p])=>p.round===S.round&&!(p.picks&&p.picks[S.round]));}
 const WAIT_S=75;
