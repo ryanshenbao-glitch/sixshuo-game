@@ -452,12 +452,12 @@ const P8={
 };
 /* 各家每回合的處境（公司背景＋事件衝擊，一句話），顯示在畫面上方；索引 = 回合（0 起算），還沒寫的回合就不顯示 */
 const SIT={
- chip:  {5:'你的晶片裝進上下游各家產品；客戶重審供應鏈，要你說清楚晶片的碳排。'},
- green: {5:'你供應園區綠電，調查卻點名「綠電來源不明」，用你電的客戶也怕被牽連。'},
- server:{5:'客戶只能看你給的規格表；調查指出碳排不透明，買方不信你標的能耗數字。'},
- cloud: {5:'你的機房存資料又耗大量電；客戶要你交代資料在哪、誰看得到、用多少電。'},
- med:   {5:'你為診所做遠距追蹤，病患資料在哪、機房用什麼電都說不清，信任動搖。'},
- mfg:   {5:'你的產品用了多家供應商的零件；客戶重審整條供應鏈，你可能被夥伴牽連。'}
+ chip:  {3:'你的晶片越賣越多，下游機房用電跟著暴增；限電加碳費，客戶開始計較每顆晶片吃多少電。',5:'你的晶片裝進上下游各家產品；客戶重審供應鏈，要你說清楚晶片的碳排。'},
+ green: {3:'你供應園區綠電，但缺電時綠電不夠分；社區正在抗議，新場址很難再蓋。',5:'你供應園區綠電，調查卻點名「綠電來源不明」，用你電的客戶也怕被牽連。'},
+ server:{3:'你和同業靠低價搶單，機櫃越賣越耗電；限電加碳費，整個產業的耗電都被盯上。',5:'客戶只能看你給的規格表；調查指出碳排不透明，買方不信你標的能耗數字。'},
+ cloud: {3:'你的機房最耗水電，社區正抗議新建資料中心；拿不到地方同意，就拿不到營運許可。',5:'你的機房存資料又耗大量電；客戶要你交代資料在哪、誰看得到、用多少電。'},
+ med:   {3:'你的 AI 判讀跑在雲端機房；夏季一限電，診所的照護服務可能跟著中斷。',5:'你為診所做遠距追蹤，病患資料在哪、機房用什麼電都說不清，信任動搖。'},
+ mfg:   {3:'你的工廠是大用電戶，得交減碳計畫；一限電就停線，訂單交期全卡住。',5:'你的產品用了多家供應商的零件；客戶重審整條供應鏈，你可能被夥伴牽連。'}
 };
 const sitOf=(co,r)=>(SIT[co]&&SIT[co][r])||'';
 /* 合作回合配對表 */
@@ -1885,7 +1885,7 @@ async function talkHouse(n){
   if(n.co===S.co){await dialog(c.name,c.color,rd&&rd.type==='invest'&&S.phase==='act'?'這是你的公司。門口兩位方案顧問在等你。':`這是你的公司。初始優勢「${ADV[S.co].name}」${S.advUsed?'已經用過了':'還沒用'}。`);return;}
   const h=humanAny(n.co);
   if(rd.type!=='coop'||S.phase!=='act'){await dialog(c.name,c.color,h?`這是 ${h.nick||'另一組'} 的公司。`:`這是${c.name}（電腦代打）的公司。合作回合可以來這裡邀請他們。`);return;}
-  const hand=rd.hand?`\n他們的手卡：${rd.hand[n.co]}`:`\n核心：${c.core}；需要：${c.need}`;
+  const hand=rd.hand?`\n他們的手卡：${rd.hand[n.co].replace(/你/g,'他們')}`:`\n核心：${c.core}；需要：${c.need}`;
   if(h){ // 真人
     if(!h.online||!fresh(h)){await dialog(c.name,c.color,`${h.nick||'這一組'}目前離線（可能手機鎖屏或關掉網頁了），先找別家吧。`);return;}
     if(h.round!==S.round||(h.picks&&h.picks[S.round])){await dialog(c.name,c.color,`${h.nick||'這一組'}現在不在這個回合，或已經完成配對了，找別家吧。`);return;}
@@ -1942,7 +1942,7 @@ async function checkIncoming(){
   if(S.phase!=='act'||uiBusy||overlayOpen()||!roomRef)return;
   const e=Object.entries(invs).find(([id,v])=>v&&v.to===S.co&&v.r===S.round&&v.st==='p'&&!S.handledInv[id]);if(!e)return;
   const [id,inv]=e;S.handledInv[id]=1;const c=coOf(inv.from);const h=humanOf(inv.from);
-  const hand=ROUNDS[S.round].hand?`\n他們的手卡：${ROUNDS[S.round].hand[inv.from]}`:'';
+  const hand=ROUNDS[S.round].hand?`\n他們的手卡：${ROUNDS[S.round].hand[inv.from].replace(/你/g,'他們')}`:'';
   const i=await dialog('合作邀請',TH['互賴說'].color,`${h?h.nick:c.name}（${c.name}）想和你合作，對方投入 ${inv.fb} 資本。${inv.force?'\n對方用了「關鍵技術」，你不能拒絕。':''}${hand}`,inv.force?['接受']:['接受','婉拒']);
   if(!live())return;const now=(await roomRef.child('inv/'+id).get()).val();if(!now||now.st!=='p'){await dialog('合作邀請',TH['互賴說'].color,'對方已經取消邀請了。');return;}
   if(i===1){roomRef.child('inv/'+id).update({st:'no'});return;}
@@ -2004,7 +2004,7 @@ async function reveal(){
   hud();chime(res.sc>0);
   let head,detail='';const d=rd.type==='risk'?myRisk():null;
   if(rd.type==='risk'){const best=d.opts[d.best];head=res.ok?'答對了！得 1 分':'這回合沒答中';
-    detail=`<div class="note"><b>主持人答案：${best.s}</b>。${esc(d.why)}</div><p>你${res.txt}。${(pick.ch||[]).filter(k=>k!==d.best).map(k=>`<br>${d.opts[k].s}：${esc(d.opts[k].n)}`).join('')}</p>`;}
+    detail=`<div class="note"><b>主持人答案：${best.s}</b>。${esc(d.why)}</div><p>你${res.txt}。${(pick.ch||[]).filter(k=>k!==d.best&&d.opts[k].n).map(k=>`<br>${d.opts[k].s}：${esc(d.opts[k].n)}`).join('')}</p>`;}
   else if(rd.type==='coop'){head=pick.partner?`${coOf(S.co).short} × ${coOf(pick.partner).short}：${res.g} 級`:'這回合沒有合作';
     if(pick.partner){const key=pairKey(S.co,pick.partner);detail=`<div class="note">${esc(rd.desc[key])}</div><p>你投入 ${pick.bet}，對方投入 ${pick.pbet}。雙方拿回本金，各拿配對綜效 <b>${res.cap}</b> 資本。${res.sc?'S、A 級得 1 策略分。':'B、C 級不得分。'}${res.med?'你用了「臨床信任」，B 級也得 1 分。':''}</p>`;
       const bestP=COMP.filter(c=>c.id!==S.co&&rd.grades[pairKey(S.co,c.id)]==='S').map(c=>c.name);if(res.g!=='S')detail+=`<p class="note">這回合${coOf(S.co).name}的 S 級夥伴：${bestP.length?bestP.join('、'):'沒有，A 級就是最好的選擇'}。</p>`;}}
