@@ -57,6 +57,9 @@ button{font-family:var(--f);color:inherit}
 #mapCard .hint{font-size:13px;color:#7a7364;margin-top:8px}
 #mapX{position:absolute;top:10px;right:12px;border:0;background:#efe6d2;border-radius:50%;width:38px;height:38px;font-size:20px;cursor:pointer}
 #dots{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);padding:8px 14px;gap:7px;pointer-events:none}
+#sitBar{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(640px,calc(100vw - 420px));white-space:normal;padding:9px 16px;gap:10px;align-items:flex-start;pointer-events:none;font-size:14.5px;line-height:1.55;text-align:left}
+#sitBar[hidden]{display:none!important}
+#sitTag{flex:none;background:var(--sc,#20b2a4);color:#fff;border-radius:999px;padding:1px 10px;font-size:12.5px;margin-top:2px}
 #dots i{width:12px;height:12px;border-radius:50%;background:var(--line);display:block;transition:transform .3s}
 #dots i.done{background:var(--c)}
 #dots i.cur{background:var(--c);transform:scale(1.45);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c)}
@@ -210,6 +213,7 @@ th{color:var(--ink2);font-weight:400;font-size:13px}
   #dots span{display:none}
   #dots{left:max(12px,env(safe-area-inset-left,0px));transform:none;top:calc(150px + env(safe-area-inset-top,0px));padding:7px 10px;gap:5px}
   #dots i{width:9px;height:9px}
+  #sitBar{top:calc(186px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));right:86px;transform:none;width:auto;font-size:12.5px;padding:7px 11px}
   #meName{max-width:118px;overflow:hidden;text-overflow:ellipsis}
   #netBub{max-width:150px}
   #netTxt{overflow:hidden;text-overflow:ellipsis}
@@ -262,6 +266,7 @@ body.talk #jBtn,body.talk #vBtn{display:none!important}
     <div class="bub"><span class="ic star">★</span><b id="scV">0</b><small>/ 10 策略分</small></div>
   </div>
   <div class="bub" id="dots" hidden></div>
+  <div class="bub" id="sitBar" hidden><b id="sitTag">你的處境</b><span id="sitTxt"></span></div>
   <div id="hudR" hidden>
     <div class="bub" id="netBub"><i></i><span id="netTxt">單人模式</span></div>
     <div class="bub" id="timerBub" hidden><span class="ic clock">⏱</span><small>本回合剩</small><b id="timerTxt" class="num">1:30</b></div>
@@ -445,6 +450,16 @@ const P8={
  med:[pl(5,'限水日個別照護安排','護理師與病患逐一確認誰能改為遠距、誰需要接送，再追蹤高齡及行動不便者是否完成就診。','價值說','人本需求：成效取決於不同處境的病患能否實際取得照護。'),pl(8,'旱季社區照護網','由居民指出最容易中斷就醫的地區，串接診所、醫院、交通與社區據點，共同試辦轉介接送，並安排後續經費與維護窗口。','生態說','生命共同體：從地方需求出發，把原本分散的服務組成能長期運作的照護網。')],
  mfg:[pl(5,'找出工廠與住戶搶水的時段','操作員、住戶與水務人員一起核對清洗紀錄和低水壓時間，整理成可更新的地方用水圖，再據此調整排程。','資源說','場域知識、集體智慧：把三方各自知道的事情接起來，找出單看廠內水表無法辨識的原因。'),pl(8,'用可查驗的承諾取得續營資格','審查會已把取水上限列為續營條件。工廠投資獨立水表及超額自動降載設備，接受外部查核，以履約紀錄取得下一期營運資格。','結構說','正當性：企業能否繼續在當地營運，取決於它能否滿足地方認可的准入條件。')]
 };
+/* 各家每回合的處境（公司背景＋事件衝擊，一句話），顯示在畫面上方；索引 = 回合（0 起算），還沒寫的回合就不顯示 */
+const SIT={
+ chip:  {3:'你的晶片越賣越多，下游機房用電跟著暴增；限電加碳費，客戶開始計較每顆晶片吃多少電。',5:'你的晶片裝進上下游各家產品；客戶重審供應鏈，要你說清楚晶片的碳排。'},
+ green: {3:'你供應園區綠電，但缺電時綠電不夠分；社區正在抗議，新場址很難再蓋。',5:'你供應園區綠電，調查卻點名「綠電來源不明」，用你電的客戶也怕被牽連。'},
+ server:{3:'你和同業靠低價搶單，機櫃越賣越耗電；限電加碳費，整個產業的耗電都被盯上。',5:'客戶只能看你給的規格表；調查指出碳排不透明，買方不信你標的能耗數字。'},
+ cloud: {3:'你的機房最耗水電，社區正抗議新建資料中心；拿不到地方同意，就拿不到營運許可。',5:'你的機房存資料又耗大量電；客戶要你交代資料在哪、誰看得到、用多少電。'},
+ med:   {3:'你的 AI 判讀跑在雲端機房；夏季一限電，診所的照護服務可能跟著中斷。',5:'你為診所做遠距追蹤，病患資料在哪、機房用什麼電都說不清，信任動搖。'},
+ mfg:   {3:'你的工廠是大用電戶，得交減碳計畫；一限電就停線，訂單交期全卡住。',5:'你的產品用了多家供應商的零件；客戶重審整條供應鏈，你可能被夥伴牽連。'}
+};
+const sitOf=(co,r)=>(SIT[co]&&SIT[co][r])||'';
 /* 合作回合配對表 */
 const GRADE2={'green|mfg':'S','cloud|green':'S','chip|server':'A','chip|cloud':'A','chip|mfg':'A','green|server':'A','cloud|server':'A','med|server':'A','mfg|server':'A','cloud|med':'A','cloud|mfg':'A','chip|green':'B','chip|med':'B','med|mfg':'B','green|med':'C'};
 const DESC2={'green|mfg':'綠能提供場站的運轉限制，智慧製造將既有備援規則接進支援本地操作的控制器。斷線時，場站能依本地規則繼續運轉。','cloud|green':'綠能提供本地場站資料與排程規則，資料中心在園區內算出當日排程，場站人員能照表操作，完成每日調度。','chip|server':'讓影像辨識模型在本地伺服器上運行，能輸出辨識結果，還要接回產線的檢查流程。','chip|cloud':'讓常用模型改在本地晶片上處理單筆任務，跨據點的工作分派仍待恢復。','chip|mfg':'在機台旁恢復一種常見瑕疵的辨識，其餘瑕疵仍要人工檢查。','green|server':'用本地伺服器接回場站感測資料，讓人員看得到即時異常，排程仍得另外處理。','cloud|server':'用園區內的伺服器和暫存資料恢復查詢，外部資料更新仍要等連線恢復。','med|server':'用院內設備恢復影像初篩，醫護人員可以查看初篩結果，仍要手動帶回原有判讀流程。','mfg|server':'恢復產線感測資料的收集和基本告警，原本由遠端系統負責的異常分析仍未恢復。','cloud|med':'把影像分析搬到院內，醫師能查看分析結果，送件與覆核紀錄仍需接回院內系統。','cloud|mfg':'恢復單廠的品質分析，仍無法比對其他廠區的資料來追查共同異常。','chip|green':'測出低功耗模組能讀取場站資料，還需要接入現場控制器才能用於調度。','chip|med':'驗證模型能在本地晶片上跑，還缺院內部署與醫師可操作的介面。','med|mfg':'做出符合醫護流程的離線操作介面樣品，院內分析系統尚未接上。','green|med':'雙方各有場站調度和醫療判讀的專長，這次還找不到能靠兩家一起恢復的工作。'};
@@ -920,7 +935,7 @@ function refreshGuardBoards(rd){NPCS.filter(n=>n.kind==='shuo'&&n.gb).forEach(n=
   const d=rd.data[S.co],o=d.opts[n.k],gone=S.removed.includes(n.k),key=S.round+'|'+S.co+'|'+n.k+'|'+gone;
   if(n.gb.key!==key){n.gb.key=key;n.gb.mat.map.dispose();n.gb.mat.map=guardBoardTex(gone?o.s+'（已刪除）':o.s,gone?'#b9b2a1':TH[o.s].color,'',o.a,gone);n.gb.mat.needsUpdate=true;}
   if(n.lb)n.lb.visible=false;});
-  const on=!!rd&&rd.type==='risk'&&!!S.co&&!!rd.data[S.co];setCtxFloat(on?(rd.data[S.co].ctx||'你的公司：'+COMP[CI[S.co]].name):'');}
+  const on=!!rd&&rd.type==='risk'&&!!S.co&&!!rd.data[S.co];setCtxFloat(on?(sitOf(S.co,S.round)||rd.data[S.co].ctx||'你的公司：'+COMP[CI[S.co]].name):'');}
 
 /* 玩家與其他真人 */
 const P={x:0,z:13,y:0,vy:0,ry:Math.PI,tx:null,tz:null,goNpc:null,run:false};
@@ -1091,25 +1106,30 @@ function banner(top,big,color){$('bnTop').textContent=top;$('bnBig').textContent
 
 /* HUD */
 function hud(){if(!S.co)return;$('capV').textContent=S.cap;$('scV').textContent=S.sc;
+  {const t=S.round<ROUNDS.length?sitOf(S.co,S.round):'';$('sitTxt').textContent=t;$('sitBar').style.setProperty('--sc',coOf(S.co).color);$('sitBar').hidden=!t||$('dots').hidden;}
   $('dots').innerHTML=ROUNDS.map((rd,i)=>`<i class="${i<S.round?'done':i===S.round?'cur':''}" style="--c:${rCol(rd)}" title="第 ${i+1} 回合"></i>`).join('')+(S.round<ROUNDS.length?`<span>第 ${S.round+1} 回合・${TYPENAME[ROUNDS[S.round].type]}</span>`:'<span>八回合完成</span>');}
 
 /* ───────── 連線：Firebase Realtime Database ───────── */
 const FB_CFG={apiKey:"AIzaSyBLZt8ar5ozKam6CEWQraIeemWK9cCUWiQ",authDomain:"earth-partners.firebaseapp.com",databaseURL:"https://earth-partners-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"earth-partners",storageBucket:"earth-partners.firebasestorage.app",messagingSenderId:"140494852296",appId:"1:140494852296:web:41bfe557f458ee3b2555fd"};
-let db=null,roomRef=null,meRef=null,netTried=false;const players={};let invs={};
+let db=null,roomRef=null,meRef=null,netTried=false,tOff=0;const players={};let invs={};
 const uid=(()=>{if(/[?&]tab\b/.test(location.search)){try{let v=sessionStorage.getItem('six-uid');if(!v){v='t'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('six-uid',v);}return v;}catch(e){}}
   let v=lsGet('six-uid');if(!v){v='u'+Math.random().toString(36).slice(2,12);lsSet('six-uid',v);}return v;})();
 function loadScript(src){return new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=rej;document.head.appendChild(el);});}
 async function netInit(){try{const V='10.12.2';await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-app-compat.js`);await loadScript(`https://www.gstatic.com/firebasejs/${V}/firebase-database-compat.js`);
-  db=firebase.initializeApp(FB_CFG).database();}catch(e){db=null;}netTried=true;}
+  db=firebase.initializeApp(FB_CFG).database();db.ref('.info/serverTimeOffset').on('value',s=>{tOff=s.val()||0;});}catch(e){db=null;}netTried=true;}
 function joinRoom(code){
-  if(roomRef){roomRef.child('players').off();roomRef.child('inv').off();}
+  if(roomRef){roomRef.child('players').off();roomRef.child('inv').off();if(meRef){try{meRef.child('online').onDisconnect().cancel();}catch(e){}if(players[uid]&&players[uid].online)meRef.update({online:false}).catch(()=>{});}}
   S.room=code;roomRef=db.ref('rooms/'+code);meRef=roomRef.child('players/'+uid);lsSet('six-room',code);
+  meRef.child('online').onDisconnect().set(false);/* 換房間時也要登記：關掉網頁後這個房間的紀錄才會變離線 */
   roomRef.child('players').on('value',s=>{for(const k in players)delete players[k];Object.assign(players,s.val()||{});onPlayers();});
   roomRef.child('inv').on('value',s=>{invs=s.val()||{};onInvs();});
-  db.ref('.info/connected').on('value',s=>{if(s.val()&&meRef){meRef.child('online').onDisconnect().set(false);if(S.co)meRef.child('online').set(true);}netBadge();});
+  if(!joinRoom.hooked){joinRoom.hooked=true;db.ref('.info/connected').on('value',s=>{if(s.val()&&meRef){meRef.child('online').onDisconnect().set(false);if(S.co&&S.phase!=='lobby')meRef.update({online:true,seen:firebase.database.ServerValue.TIMESTAMP});}netBadge();});}
 }
+/* 心跳：在園區裡每 20 秒更新一次「最後出現時間」；超過 60 秒沒更新就當作已離開（處理網頁關掉但沒被標成離線的情況） */
+const fresh=p=>!!p.seen&&(Date.now()+tOff)-p.seen<60000;
+setInterval(()=>{if(meRef&&S.co&&S.phase!=='lobby')meRef.update({seen:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});if(roomRef){if(S.phase==='lobby')netBadge();else onPlayers();}},20000);
 function push(patch){if(meRef)meRef.update(JSON.parse(JSON.stringify(patch))).catch(()=>toast('連線不穩，資料可能沒存到。'));}
-const humans=()=>Object.entries(players).filter(([id,p])=>id!==uid&&p&&p.online&&p.co&&CI[p.co]!=null);
+const humans=()=>Object.entries(players).filter(([id,p])=>id!==uid&&p&&p.online&&fresh(p)&&p.co&&CI[p.co]!=null);
 function humanOf(co){const h=humans().find(([,p])=>p.co===co);return h?h[1]:null;}
 /* 有人選過的公司永遠不當電腦代打，就算那組暫時離線（例如手機鎖屏） */
 function humanAny(co){const l=Object.entries(players).filter(([id,p])=>id!==uid&&p&&p.co===co&&p.round!=null);return ((l.find(([,p])=>p.online)||l[0])||[])[1]||null;}
@@ -1179,10 +1199,10 @@ async function onLobby(v){
 }
 function startGame(resumed){
   S.phase='intro';
-  if(meRef)meRef.set(JSON.parse(JSON.stringify({nick:S.nick,co:S.co,round:S.round,cap:S.cap,sc:S.sc,advUsed:S.advUsed,online:true,x:0,z:11,ry:Math.PI,picks:resumed?S.picks:null})));
+  if(meRef)meRef.set(JSON.parse(JSON.stringify({nick:S.nick,co:S.co,round:S.round,cap:S.cap,sc:S.sc,advUsed:S.advUsed,online:true,seen:Date.now()+tOff,x:0,z:11,ry:Math.PI,picks:resumed?S.picks:null})));
   makeMe();P.x=0;P.z=11;P.ry=Math.PI;
   const i=CI[S.co];$('meIc').style.background=COMP[i].color;$('meIc').textContent=COMP[i].short.slice(0,1);$('meName').textContent=`${COMP[i].name}・${S.nick}`;
-  ['hudL','dots','hudR'].forEach(id=>$(id).hidden=false);
+  ['hudL','dots','hudR'].forEach(id=>$(id).hidden=false);hud();
   if(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0||'ontouchstart' in window){$('joy').hidden=false;$('aBtn').hidden=false;$('jBtn').hidden=false;$('vBtn').hidden=false;}else $('keys').hidden=false;
   netBadge();hud();S.botsDone=-1;S.bots={};S.botPick={};
   if(S.round>=ROUNDS.length){ending();return;}
@@ -1747,7 +1767,7 @@ function tickTimer(){const el=$('timerBub');if(!live()||!S.deadline){el.hidden=t
   if(left<=0)timeUp();}
 function timeUp(){if(!live())return;const rd=ROUNDS[S.round];
   if(S.inviting&&roomRef){roomRef.child('inv/'+S.inviting.id).update({st:'x'});}S.inviting=null;
-  const pick=rd.type==='risk'?{kind:'risk',ch:(S.cur&&S.cur.ch.length)?S.cur.ch.slice():[]}:rd.type==='coop'?{kind:'coop',partner:null}:{kind:'invest',plan:-1};
+  const pick=rd.type==='risk'?((S.cur&&S.cur.ch.length)?{kind:'risk',ch:S.cur.ch.slice()}:{kind:'risk',ch:[],timeout:true,sc:0}):rd.type==='coop'?{kind:'coop',partner:null}:{kind:'invest',plan:-1};
   S.phase='act';submit(pick);
   if(D)closeDlg(-1);if(cardRes)closeCard(null);if(!$('phone').hidden)togglePhone(false);
   toast('時間到！這回合用你目前的決定結算。',3600);chime(false);}
@@ -1824,7 +1844,7 @@ async function beginRound(){
 }
 function useAdv(){S.advUsed=true;push({advUsed:true});}
 function eventCard(){const rd=ROUNDS[S.round],me=coOf(S.co);
-  let ctx='';if(rd.type==='risk'&&rd.data[S.co].ctx)ctx=`<div class="note"><b>你的處境：</b>${rd.data[S.co].ctx}</div>`;if(rd.hand)ctx=`<div class="note"><b>你的手卡：</b>${rd.hand[S.co]}</div>`;
+  let ctx='';{const st=sitOf(S.co,S.round)||(rd.type==='risk'&&rd.data[S.co].ctx)||'';if(st)ctx=`<div class="note"><b>你的處境：</b>${st}</div>`;}if(rd.hand)ctx+=`<div class="note"><b>你的手卡：</b>${rd.hand[S.co]}</div>`;
   const task=rd.type==='coop'?`這回合是<b>合作回合</b>。走到其他公司門口邀請一家配對，雙方各投入 1～6 資本。鎖定後才公布等級：S、A 級各得 1 策略分；雙方拿回本金，再各拿配對綜效。也可以找主持人說這回合不合作。`
     :rd.type==='invest'?`這回合是<b>永續投資</b>。回你公司門口，兩位方案顧問各拿一張方案卡（5 或 8 資本）。付費買一張，再判斷它屬於九說的哪一說：答對 5 資本方案得 1 分、8 資本方案得 2 分；答錯不得分，退回 2 或 4 資本。也可以保留資本不投資。你目前有 <b>${S.cap}</b> 資本。`
     :`這回合是<b>事件＋說</b>。廣場上五位守護者，各舉著${me.name}在這回合可以用的一說。走過去聽聽他們的做法，選一個。答中主持人答案得 1 策略分，<b>每回合只能選一次</b>。`;
@@ -1865,17 +1885,19 @@ async function talkHouse(n){
   if(n.co===S.co){await dialog(c.name,c.color,rd&&rd.type==='invest'&&S.phase==='act'?'這是你的公司。門口兩位方案顧問在等你。':`這是你的公司。初始優勢「${ADV[S.co].name}」${S.advUsed?'已經用過了':'還沒用'}。`);return;}
   const h=humanAny(n.co);
   if(rd.type!=='coop'||S.phase!=='act'){await dialog(c.name,c.color,h?`這是 ${h.nick||'另一組'} 的公司。`:`這是${c.name}（電腦代打）的公司。合作回合可以來這裡邀請他們。`);return;}
-  const hand=rd.hand?`\n他們的手卡：${rd.hand[n.co]}`:`\n核心：${c.core}；需要：${c.need}`;
+  const hand=rd.hand?`\n他們的手卡：${rd.hand[n.co].replace(/你/g,'他們')}`:`\n核心：${c.core}；需要：${c.need}`;
   if(h){ // 真人
-    if(!h.online){await dialog(c.name,c.color,`${h.nick||'這一組'}目前離線（可能手機鎖屏了），先找別家吧。`);return;}
+    if(!h.online||!fresh(h)){await dialog(c.name,c.color,`${h.nick||'這一組'}目前離線（可能手機鎖屏或關掉網頁了），先找別家吧。`);return;}
     if(h.round!==S.round||(h.picks&&h.picks[S.round])){await dialog(c.name,c.color,`${h.nick||'這一組'}現在不在這個回合，或已經完成配對了，找別家吧。`);return;}
     if(Object.values(invs).some(v=>v&&v.r===S.round&&v.st==='p'&&(v.to===n.co||v.from===n.co))){await dialog(c.name,c.color,'他們正在跟別家談合作，等等再來，或找別家。');return;}
     const i=await dialog(c.name,c.color,`要邀請 ${h.nick||'這一組'}（真人）合作嗎？${hand}`,['送出合作邀請','再想想']);if(i!==0)return;
     const bet=await askBet();if(!bet)return;
     let force=false;if(S.co==='chip'&&!S.advUsed){const j=await dialog('主持人 阿綠',HOSTC,'你有初始優勢「關鍵技術」：要讓對方不能拒絕嗎？全場只能用 1 次。',['使用關鍵技術','不用']);if(j===0){useAdv();force=true;}}
     const up=await askGreenUp();
-    const id=`r${S.round}_${S.co}_${n.co}`;await roomRef.child('inv/'+id).set({r:S.round,from:S.co,to:n.co,fb:bet,st:'p',force,up});
-    S.phase='inviting';S.inviting={id,co:n.co,bet};refreshWorld();
+    {const h2=humanAny(n.co);if(!live()||Object.values(invs).some(v=>v&&v.r===S.round&&v.st==='p'&&(v.to===n.co||v.from===n.co))||(h2&&h2.picks&&h2.picks[S.round])){
+      if(force||up){S.advUsed=false;push({advUsed:false});}await dialog(c.name,c.color,'就在剛剛，他們已經在跟別家談合作了，找別家吧。');return;}}
+    const id=`r${S.round}_${S.co}_${n.co}_${Date.now().toString(36)}`;/* 每次邀請都用新的編號，被拒絕後再邀才會跳出來 */await roomRef.child('inv/'+id).set({r:S.round,from:S.co,to:n.co,fb:bet,st:'p',force,up});
+    S.phase='inviting';S.inviting={id,co:n.co,bet,force,up};refreshWorld();
     const v=await card({top:'合作邀請',title:`等 ${esc(h.nick||c.name)} 回覆`},TH['互賴說'].color,`<p>你投入 <b>${bet}</b> 資本，邀請${c.name}合作。對方答應後雙方就鎖定，等大家都配對完才公布等級。</p>${force?'<p class="note">你用了「關鍵技術」，對方不能拒絕。</p>':''}`,[['取消邀請','cancel','ghost']]);
     if(v==='cancel'&&S.inviting){roomRef.child('inv/'+id).update({st:'x'});S.inviting=null;S.phase='act';refreshWorld();if(force){S.advUsed=false;push({advUsed:false});}if(up){S.advUsed=false;push({advUsed:false});}}
     return;}
@@ -1901,24 +1923,38 @@ async function talkAdvisor(n){
 function onInvs(){
   if(S.inviting){const v=invs[S.inviting.id];if(v&&v.st==='ok'){const inv=S.inviting;S.inviting=null;closeCard(null);
       dialog(coOf(inv.co).name,coOf(inv.co).color,'對方接受了！雙方都已鎖定，等大家配對完就公布等級。');submit({kind:'coop',partner:inv.co,bet:inv.bet,pbet:v.tb,up:!!v.up});}
-    else if(v&&v.st==='no'){const inv=S.inviting;S.inviting=null;closeCard(null);S.phase='act';refreshWorld();dialog(coOf(inv.co).name,coOf(inv.co).color,'對方婉拒了，可以再去找別家。');}}
+    else if(v&&(v.st==='no'||v.st==='busy')){const inv=S.inviting;S.inviting=null;closeCard(null);S.phase='act';refreshWorld();refundAdv(inv);
+      dialog(coOf(inv.co).name,coOf(inv.co).color,v.st==='busy'?'對方已經和別家鎖定合作了，可以再去找別家。':'對方婉拒了，可以再去找別家。');}
+    else if(v&&v.st==='p'){ // 雙方同時互邀：編號較大的一方自動接受對方的邀請
+      const m=Object.entries(invs).find(([id,w])=>w&&w.r===S.round&&w.st==='p'&&w.from===S.inviting.co&&w.to===S.co);
+      if(m&&m[0]<S.inviting.id){const [mid,w]=m;const inv=S.inviting;S.inviting=null;S.handledInv[mid]=1;
+        roomRef.child('inv/'+mid).transaction(x=>x&&x.st==='p'?{...x,tb:inv.bet,st:'ok',up:!!(x.up||inv.up)}:undefined).then(r=>{
+          roomRef.child('inv/'+inv.id).update({st:'x'});closeCard(null);
+          if(r.committed){dialog(coOf(w.from).name,coOf(w.from).color,'你們剛好同時邀請對方，已經自動配成一組！');submit({kind:'coop',partner:w.from,bet:inv.bet,pbet:w.fb,up:!!(w.up||inv.up)});}
+          else{S.phase='act';refreshWorld();refundAdv(inv);}});}}}
+  else if(S.phase==='wait'&&S.picks[S.round]&&S.picks[S.round].kind==='coop')rejectPending();
 }
+/* 已經鎖定合作：把別人寄給我、還在等的邀請都回絕，讓他們不用一直等 */
+function rejectPending(){if(!roomRef)return;Object.entries(invs).forEach(([id,v])=>{if(v&&v.to===S.co&&v.r===S.round&&v.st==='p')roomRef.child('inv/'+id).transaction(x=>x&&x.st==='p'?{...x,st:'busy'}:undefined);});}
+/* 邀請沒成功時，把這次用掉的初始優勢還回來 */
+function refundAdv(inv){if(inv&&(inv.force||inv.up)){S.advUsed=false;push({advUsed:false});}}
 async function checkIncoming(){
   if(S.phase!=='act'||uiBusy||overlayOpen()||!roomRef)return;
   const e=Object.entries(invs).find(([id,v])=>v&&v.to===S.co&&v.r===S.round&&v.st==='p'&&!S.handledInv[id]);if(!e)return;
   const [id,inv]=e;S.handledInv[id]=1;const c=coOf(inv.from);const h=humanOf(inv.from);
-  const hand=ROUNDS[S.round].hand?`\n他們的手卡：${ROUNDS[S.round].hand[inv.from]}`:'';
+  const hand=ROUNDS[S.round].hand?`\n他們的手卡：${ROUNDS[S.round].hand[inv.from].replace(/你/g,'他們')}`:'';
   const i=await dialog('合作邀請',TH['互賴說'].color,`${h?h.nick:c.name}（${c.name}）想和你合作，對方投入 ${inv.fb} 資本。${inv.force?'\n對方用了「關鍵技術」，你不能拒絕。':''}${hand}`,inv.force?['接受']:['接受','婉拒']);
   if(!live())return;const now=(await roomRef.child('inv/'+id).get()).val();if(!now||now.st!=='p'){await dialog('合作邀請',TH['互賴說'].color,'對方已經取消邀請了。');return;}
   if(i===1){roomRef.child('inv/'+id).update({st:'no'});return;}
   let bet=await askBet();if(!bet)bet=inv.force?1:null;if(!bet){roomRef.child('inv/'+id).update({st:'no'});return;}
   const upMe=await askGreenUp();const up=!!inv.up||upMe;
-  await roomRef.child('inv/'+id).update({tb:bet,st:'ok',up});
+  const r=await roomRef.child('inv/'+id).transaction(x=>x&&x.st==='p'?{...x,tb:bet,st:'ok',up}:undefined);
+  if(!r.committed){await dialog('合作邀請',TH['互賴說'].color,'對方剛剛取消了邀請，或時間到了，這次合作沒有成立。');return;}
   submit({kind:'coop',partner:inv.from,bet,pbet:inv.fb,up});
 }
 
 /* 送出、等待、亮牌 */
-function submit(pick){if(S.phase!=='act'&&S.phase!=='inviting')return;S.picks[S.round]=pick;push({['picks/'+S.round]:pick});S.phase='wait';S.waitT0=Date.now();refreshWorld();
+function submit(pick){if(S.phase!=='act'&&S.phase!=='inviting')return;S.picks[S.round]=pick;push({['picks/'+S.round]:pick});if(pick.kind==='coop'&&pick.partner)rejectPending();S.phase='wait';S.waitT0=Date.now();refreshWorld();
   toast(humans().length?'已送出。等其他組選完就一起亮牌。':'已送出，準備亮牌。');setTimeout(checkWait,humans().length?400:1200);}
 function pendingHumans(){return humans().filter(([,p])=>p.round===S.round&&!(p.picks&&p.picks[S.round]));}
 const WAIT_S=75;
@@ -1933,7 +1969,7 @@ $('skipWait').addEventListener('click',()=>{S.skipWait=true;checkWait();});
 function resultOf(co,pick,r,mine){
   const rd=ROUNDS[r];if(!pick)return {sc:0,cap:0,txt:'還在思考'};
   if(pick.res&&!mine)return pick.res;
-  if(pick.kind==='risk'){const d=rd.data[co];const ok=pick.ch.includes(d.best);return {sc:ok?1:0,cap:0,ok,txt:pick.ch.length?`選了${pick.ch.map(k=>d.opts[k].s).join('、')}`:'時間到，沒有選說'};}
+  if(pick.kind==='risk'){const d=rd.data[co];const ch=Array.isArray(pick.ch)?pick.ch:[];const ok=ch.includes(d.best);return {sc:ok?1:0,cap:0,ok,txt:ch.length?`選了${ch.map(k=>d.opts[k].s).join('、')}`:'時間到，沒有選說'};}
   if(pick.kind==='coop'){if(!pick.partner)return {sc:0,cap:0,txt:'這回合沒有合作'};
     let g=rd.grades[pairKey(co,pick.partner)];if(pick.up)g=upG(g);const tot=Math.min(12,(pick.bet||1)+(pick.pbet||1));const extra=EXTRA[g][Math.max(0,tot-2)];
     let sc=(g==='S'||g==='A')?1:0,med=false;if(!sc&&g==='B'&&co==='med'&&mine&&!S.advUsed){sc=1;med=true;}
@@ -1962,11 +1998,13 @@ function simRound(k){
 async function reveal(){
   if(S.phase!=='wait')return;S.phase='reveal';$('waitBub').hidden=true;
   const r=S.round,rd=ROUNDS[r],pick=S.picks[r];simBots(r);
-  const res=resultOf(S.co,pick,r,true);if(res.med)useAdv();
-  S.cap+=res.cap;S.sc+=res.sc;pick.res=res;push({cap:S.cap,sc:S.sc,['picks/'+r]:pick});hud();chime(res.sc>0);
+  /* 這回合已經結算過（例如亮牌時重新整理）：只重新顯示結果，不再加分 */
+  const settled=!!pick.res;const res=settled?pick.res:resultOf(S.co,pick,r,true);
+  if(!settled){if(res.med)useAdv();S.cap+=res.cap;S.sc+=res.sc;pick.res=res;push({cap:S.cap,sc:S.sc,['picks/'+r]:pick});}
+  hud();chime(res.sc>0);
   let head,detail='';const d=rd.type==='risk'?myRisk():null;
   if(rd.type==='risk'){const best=d.opts[d.best];head=res.ok?'答對了！得 1 分':'這回合沒答中';
-    detail=`<div class="note"><b>主持人答案：${best.s}</b>。${esc(d.why)}</div><p>你${res.txt}。${pick.ch.filter(k=>k!==d.best).map(k=>`<br>${d.opts[k].s}：${esc(d.opts[k].n)}`).join('')}</p>`;}
+    detail=`<div class="note"><b>主持人答案：${best.s}</b>。${esc(d.why)}</div><p>你${res.txt}。${(pick.ch||[]).filter(k=>k!==d.best&&d.opts[k].n).map(k=>`<br>${d.opts[k].s}：${esc(d.opts[k].n)}`).join('')}</p>`;}
   else if(rd.type==='coop'){head=pick.partner?`${coOf(S.co).short} × ${coOf(pick.partner).short}：${res.g} 級`:'這回合沒有合作';
     if(pick.partner){const key=pairKey(S.co,pick.partner);detail=`<div class="note">${esc(rd.desc[key])}</div><p>你投入 ${pick.bet}，對方投入 ${pick.pbet}。雙方拿回本金，各拿配對綜效 <b>${res.cap}</b> 資本。${res.sc?'S、A 級得 1 策略分。':'B、C 級不得分。'}${res.med?'你用了「臨床信任」，B 級也得 1 分。':''}</p>`;
       const bestP=COMP.filter(c=>c.id!==S.co&&rd.grades[pairKey(S.co,c.id)]==='S').map(c=>c.name);if(res.g!=='S')detail+=`<p class="note">這回合${coOf(S.co).name}的 S 級夥伴：${bestP.length?bestP.join('、'):'沒有，A 級就是最好的選擇'}。</p>`;}}
