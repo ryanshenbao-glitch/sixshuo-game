@@ -106,6 +106,7 @@ button{font-family:var(--f);color:inherit}
 #gateTitle{font-size:16px;font-weight:700;color:#8a7f6a;letter-spacing:.08em}
 #gateSub{font-size:22px;font-weight:900;color:#2b2a25;margin-top:6px}
 #gateNum{font-size:min(150px,30vw);line-height:1.05;font-weight:900;color:#20b2a4;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+#gateNum small{font-size:.28em;margin-left:.12em;font-weight:800}
 #gateNum.low{color:#e8702a}
 #gateNum.pop{animation:gpop .8s ease-out}
 @keyframes gpop{0%{transform:scale(1.5);opacity:.2}40%{transform:scale(1);opacity:1}}
@@ -2040,10 +2041,10 @@ async function reveal(){
 /* 下一回合的閘門：等房間裡所有在線的組都看完這回合答案，最多 60 秒，然後 3、2、1 一起開始 */
 const GATE_S=60;
 async function gateNext(r){if(!roomRef)return;const t0=Date.now(),last=r>=ROUNDS.length-1,nxt=last?'最終結果':`第 ${r+2} 回合`;
-  const el=$('gate');el.hidden=false;lookHint();$('gateTitle').textContent=`第 ${r+1} 回合結束`;$('gateSub').textContent=`等所有組都看完答案，再一起進入${nxt}`;
+  const el=$('gate');el.hidden=false;lookHint();$('gateTitle').textContent=`第 ${r+1} 回合結束`;$('gateSub').textContent=`等所有組都看完答案，再一起進入${nxt}`;$('gateFoot').textContent='';
   while(true){const others=humans().filter(([,p])=>(p.round??-1)<=r);const notReady=others.filter(([,p])=>!(p.ready>=r));
     const left=Math.max(0,GATE_S-Math.floor((Date.now()-t0)/1000));
-    $('gateNum').textContent=left;$('gateNum').classList.toggle('low',left<=10);
+    $('gateNum').innerHTML=`${left}<small>秒</small>`;$('gateNum').classList.toggle('low',left<=10);
     $('gateList').innerHTML=`<span class="ok">${esc(coOf(S.co).short)}・你們</span>`+others.map(([,p])=>{const ok=p.ready>=r;return `<span class="${ok?'ok':''}">${esc(p.nick||coOf(p.co).short)}・${ok?'看完了':'還在看答案'}</span>`;}).join('');
     $('gateFoot').textContent=notReady.length?`還差 ${notReady.length} 組・時間到會自動進入${nxt}`:'大家都看完了！';
     if(!notReady.length||left<=0)break;await sleep(250);}
