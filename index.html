@@ -2153,6 +2153,8 @@ function eventCard(){const rd=ROUNDS[S.round],me=coOf(S.co);
     :`這回合是<b>事件＋說</b>。廣場上五位守護者，各舉著${me.name}在這回合可以用的一說。走過去聽聽他們的做法，選一個。答中主持人答案得 1 策略分，<b>每回合只能選一次</b>。`;
   return card({top:`第 ${S.round+1} 回合・${TYPENAME[rd.type]}・${rd.eraName}`,title:rd.title},rCol(rd),`<p>${rd.event}</p>${ctx}<div class="note task">${task}</div>`,[['出發','go']]);}
 
+/* 等待泡泡放在「本輪任務」下方，不擋住它（任務列高度隨螢幕寬度和字數變） */
+function underSit(el){const s=$('sitBar');if(s.hidden){el.style.top='';return;}const z=el.currentCSSZoom||1;el.style.top=(s.getBoundingClientRect().bottom+8)/z+'px';}
 async function talkHost(){
   const rd=ROUNDS[S.round];
   if(S.phase==='act'){const opts=['重看事件卡','重播前導影片'];if(rd.type==='coop')opts.push('這回合不合作');if(rd.type==='invest')opts.push('這回合不投資');opts.push('沒事了');
@@ -2268,7 +2270,7 @@ function checkWait(){
   const pend=pendingHumans(),now=Date.now()+tOff,started=pend.filter(([,p])=>p.round===S.round&&p.dlR===S.round&&p.dl);
   const allStarted=started.length===pend.length,lastDl=Math.max(0,...started.map(([,p])=>p.dl));
   const left=allStarted?Math.ceil((lastDl+8000-now)/1000):Math.ceil((S.waitT0+300000-Date.now())/1000);
-  if(pend.length&&left>0&&!S.skipWait){$('waitBub').hidden=false;$('waitTxt').textContent=`等 ${pend.length} 組選完（${pend.map(([,p])=>(p.nick||'?')+((p.round??-1)<S.round||p.dlR!==S.round?'・還沒開始作答':'')).join('、')}）${allStarted?`・最多 ${left} 秒`:''}`;return;}
+  if(pend.length&&left>0&&!S.skipWait){$('waitBub').hidden=false;underSit($('waitBub'));$('waitTxt').textContent=`等 ${pend.length} 組選完（${pend.map(([,p])=>(p.nick||'?')+((p.round??-1)<S.round||p.dlR!==S.round?'・還沒開始作答':'')).join('、')}）${allStarted?`・最多 ${left} 秒`:''}`;return;}
   $('waitBub').hidden=true;if(uiBusy||overlayOpen())return;reveal();
 }
 
