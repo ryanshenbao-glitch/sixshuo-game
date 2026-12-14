@@ -2008,7 +2008,7 @@ function playFilm(i){cameraCut();return new Promise(then=>{
   const tick=now=>{if(!film)return;const dt=Math.min(0.1,(now-film.prev)/1000);film.prev=now;if(!film.paused)film.t+=dt*film.speed;if(film.custom){film.custom.render(film.t,$('filmC').getContext('2d'));$('filmProg').style.width=Math.min(100,film.t/film.dur*100)+'%';if(film.t>=film.dur){endFilm();return;}}else drawFilm(film.t);requestAnimationFrame(tick);};requestAnimationFrame(tick);
 });}
 /* ───────── 背景音樂：原創 8 小節循環（C–Am–F–G），三角波低音＋木琴和弦＋柔和方波旋律 ───────── */
-const BGM={g:null,next:0,step:0,timer:0,VOL:0.07};
+const BGM={g:null,next:0,step:0,timer:0,VOL:0.45};
 const bgmHz=n=>261.63*2**(n/12);
 const BGM_CH=[[0,[0,4,7]],[-3,[0,4,9]],[-7,[0,5,9]],[-5,[2,7,11]],[0,[0,4,7]],[-3,[0,4,9]],[-7,[0,5,9]],[-5,[2,7,11]]];
 const _=null,BGM_MEL=[4,_,7,9,7,_,4,_, 2,4,_,0,-3,_,0,_, 5,_,9,12,9,_,5,7, 7,_,_,_,2,4,5,_, 12,_,11,9,7,_,4,7, 9,_,7,4,0,_,2,4, 5,9,12,9,7,_,5,2, 2,_,4,_,7,_,_,_];
@@ -2020,7 +2020,7 @@ function bgmTick(){const e=60/104/2;
     if(BGM_MEL[s]!=null)bgmNote(bgmHz(BGM_MEL[s]+12),t,e*1.7,'square',0.12);
     BGM.next+=e;BGM.step++;}}
 /* 靜音、影片播放中、分頁切走時停；其他時候播（瀏覽器要求先有一次點擊或按鍵） */
-function bgmSync(){const want=!S.mute&&!film&&!document.hidden;
+function bgmSync(){if(navigator.audioSession)navigator.audioSession.type='playback';/* iPhone 靜音鍵開著時也能出聲 */const want=!S.mute&&!film&&!document.hidden;
   try{if(want){if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
       if(!BGM.g){const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;BGM.g=actx.createGain();BGM.g.gain.value=0;BGM.g.connect(lp);lp.connect(actx.destination);}
       BGM.g.gain.setTargetAtTime(BGM.VOL,actx.currentTime,0.4);if(!BGM.timer){BGM.next=actx.currentTime+0.1;BGM.timer=setInterval(bgmTick,60);}}
