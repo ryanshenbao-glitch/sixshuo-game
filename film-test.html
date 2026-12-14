@@ -946,7 +946,7 @@ function stepCtxFloat(dt,t){if(!ctxFloat||!ctxFloat.userData.key)return;
   camera.getWorldDirection(_v2);let fx=_v2.x,fz=_v2.z;const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;
   const u=ctxFloat.userData,tx=fx*GR.br*0.85,tz=GR.cz+fz*GR.br*0.85,k=Math.min(1,dt*4);u.x+=(tx-u.x)*k;u.z+=(tz-u.z)*k;
   ctxFloat.position.set(u.x,H(u.x,u.z)+8.4+Math.sin(t*1.6)*0.12,u.z);}
-function refreshGuardBoards(rd){NPCS.filter(n=>n.kind==='shuo'&&n.gb).forEach(n=>{const v=n.ch.root.visible&&!!rd&&rd.type==='risk'&&!!S.co;
+function refreshGuardBoards(rd){NPCS.filter(n=>n.kind==='shuo'&&n.gb).forEach(n=>{const v=n.ch.root.visible&&!!rd&&rd.type==='risk'&&!!S.co&&['act','wait','reveal'].includes(S.phase);/* 開場、影片時不顯示選項，避免劇透 */
   n.gb.g.visible=v;n.gb.col.x=v?n.gb.bx:999;n.gb.col.z=v?n.gb.bz:999;if(!v)return;
   const d=rd.data[S.co],o=d.opts[n.k],gone=S.removed.includes(n.k),key=S.round+'|'+S.co+'|'+n.k+'|'+gone;
   if(n.gb.key!==key){n.gb.key=key;n.gb.mat.map.dispose();n.gb.mat.map=guardBoardTex(gone?o.s+'（已刪除）':o.s,gone?'#b9b2a1':TH[o.s].color,'',o.a,gone);n.gb.mat.needsUpdate=true;}
@@ -1127,7 +1127,7 @@ function hud(){if(!S.co)return;$('capV').textContent=S.cap;$('scV').textContent=
 
 /* ───────── 連線：Firebase Realtime Database ───────── */
 const FB_CFG={apiKey:"AIzaSyBLZt8ar5ozKam6CEWQraIeemWK9cCUWiQ",authDomain:"earth-partners.firebaseapp.com",databaseURL:"https://earth-partners-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"earth-partners",storageBucket:"earth-partners.firebasestorage.app",messagingSenderId:"140494852296",appId:"1:140494852296:web:41bfe557f458ee3b2555fd"};
-let db=null,roomRef=null,meRef=null,netTried=false,tOff=0;const players={};let invs={};
+let db=null,roomRef=null,meRef=null,netTried=false,tOff=0,LAST_ROOM='';const players={};let invs={};
 const uid=(()=>{if(/[?&]tab\b/.test(location.search)){try{let v=sessionStorage.getItem('six-uid');if(!v){v='t'+Math.random().toString(36).slice(2,10);sessionStorage.setItem('six-uid',v);}return v;}catch(e){}}
   let v=lsGet('six-uid');if(!v){v='u'+Math.random().toString(36).slice(2,12);lsSet('six-uid',v);}return v;})();
 function loadScript(src){return new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=rej;document.head.appendChild(el);});}
@@ -1187,7 +1187,7 @@ function renderLobby(){
   const entry=`<div class="pane">
     <div class="lbl">組名</div><div class="inrow"><input class="txt" id="nickIn" maxlength="12" placeholder="例如：第五組" value="${esc(S.nick||lsGet('six-nick')||'')}"></div>
     ${online?`<div class="lbl">房間</div><div class="inrow"><input class="txt code" id="roomIn" maxlength="4" placeholder="房號" value="${esc(S.room)}" autocomplete="off"><button class="btn ghost" data-v="join">加入</button><button class="btn ghost" data-v="newroom">開新房間</button></div>
-    <p class="note" style="font-size:13.5px;padding:10px 14px">${roomRef?`你在房間 <b class="num">${esc(S.room)}</b>・線上 ${humans().length} 組。把房號告訴其他組，大家進同一間就能一起玩。`:'第一組按「開新房間」，再把 4 碼房號告訴其他組。'}</p>`
+    <p class="note" style="font-size:13.5px;padding:10px 14px">${roomRef?`你在房間 <b class="num">${esc(S.room)}</b>・線上 ${humans().length} 組。把房號告訴其他組，大家進同一間就能一起玩。`:`第一組按「開新房間」，再把 4 碼房號告訴其他組。${LAST_ROOM?`<br><button class="btn ghost" data-v="rejoin" style="margin-top:8px;padding:6px 14px;font-size:13px">回到上次的房間 ${esc(LAST_ROOM)}</button>`:''}`}</p>`
     :netTried?'<p class="note">目前連不上連線服務，這次是單人模式：其他五家由電腦代打。</p>':'<p class="note">正在連線…</p>'}
     ${resume?`<div class="note task">你上次在這個房間玩到 <b>第 ${(mine.round||0)+1} 回合</b>（${esc(coOf(mine.co).name)}，${mine.sc||0} 分）。<div class="btns" style="margin-top:8px"><button class="btn" data-v="resume">繼續上次進度</button></div></div>`:''}
 </div>`;
@@ -1206,6 +1206,7 @@ async function onLobby(v){
   if(nick){S.nick=nick;lsSet('six-nick',nick);}
   if(v&&v.startsWith('co:')){pickedCo=v.slice(3);renderLobby();return;}
   if(v==='newroom'){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let k=0;k<5;k++){code='S'+Array.from({length:3},()=>A[Math.floor(Math.random()*A.length)]).join('');const s=await db.ref('rooms/'+code+'/players').get();if(!s.exists())break;}joinRoom(code);renderLobby();return;}
+  if(v==='rejoin'&&LAST_ROOM){joinRoom(LAST_ROOM);renderLobby();return;}
   if(v==='join'){const code=($('roomIn').value||'').trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(code)){toast('房號是 4 個英文或數字。');renderLobby();return;}joinRoom(code);renderLobby();return;}
   if(v==='resume'){const m=players[uid];S.co=m.co;S.nick=m.nick||S.nick;S.cap=m.cap??6;S.sc=m.sc||0;S.round=m.round||0;S.advUsed=!!m.advUsed;S.picks={};if(m.picks)Object.keys(m.picks).forEach(k=>{if(m.picks[k])S.picks[k]=m.picks[k];});
     startGame(true);return;}
@@ -1802,16 +1803,17 @@ function profHint(){
   if(lv>=2)return '老師能說的就到這裡了。剩下的，跟組員討論出來——那才是你們自己的策略。';
   if(rd.type==='risk'){const d=myRisk(),best=d.opts[d.best].s;
     if(lv===0)return `${ERA_HINT[rd.era]}\n先用一句話說出${coOf(S.co).short}的困境：卡住你的，是時間、知識、夥伴、規則，還是信任？`;
-    const others=d.opts.map((o,j)=>j).filter(j=>j!==d.best&&!S.removed.includes(j));const dis=d.opts[others[Math.floor(R()*others.length)]].s;
-    const [a,b]=two(QQ[rd.era][best],QQ[rd.era][dis]);return `老師只問你兩個問題，你自己判斷哪一個更貼近你的困境：\n① ${a}\n② ${b}`;}
+    const others=d.opts.map((o,j)=>j).filter(j=>j!==d.best&&!S.removed.includes(j)).sort(()=>R()-0.5).slice(0,3).map(j=>d.opts[j].s);
+    const qs=[best,...others].map(x=>QQ[rd.era][x]).sort(()=>R()-0.5);
+    return `老師不給答案，只問你幾個問題。哪一個最讓你們組卡住、最想先回答？\n${qs.map((q,i)=>'①②③④'[i]+' '+q).join('\n')}\n想清楚為什麼是它，再去找守護者。`;}
   if(rd.type==='coop'){
     if(lv===0)return '合作不是找最大的公司，是找手上剛好有你缺的那一塊的公司。先想想：這回合的任務，你一家做不到的是哪一段？';
     return rd.hand?'看看你的手卡：你能證明什麼、證明不了什麼？誰手上的紀錄，剛好能補上你證明不了的那一段？':'斷線的時候，哪一項關鍵工作要兩家的東西才接得起來？你出什麼，對方出什麼？客戶要驗收的是什麼？';}
   const ps=rd.plans[S.co];
   if(lv===0)return '先別管價格。問自己：這個方案的效果，是靠什麼產生的？是讓一套東西被很多人重複用、累積別人學不走的知識、讓大家一起訂規則，還是把一群人串成長期運作的網絡？';
-  const pool=Object.keys(QQ['4.0']).filter(s=>s!==ps[0].ans&&s!==ps[1].ans);const dis=pool[Math.floor(R()*pool.length)];
-  const qs=[ps[0].ans,ps[1].ans,dis].map(s=>QQ['4.0'][s]).sort(()=>R()-0.5);
-  return `這三個問題裡，有兩個分別對應你的兩個方案。哪一個問題，最能說明你看中的那個方案？\n① ${qs[0]}\n② ${qs[1]}\n③ ${qs[2]}`;
+  const pool=Object.keys(QQ['4.0']).filter(s=>s!==ps[0].ans&&s!==ps[1].ans).sort(()=>R()-0.5).slice(0,2);
+  const qs=[ps[0].ans,ps[1].ans,...pool].map(s=>QQ['4.0'][s]).sort(()=>R()-0.5);
+  return `想著你看中的那個方案，下面哪個問題最能說明它為什麼有效？\n${qs.map((q,i)=>'①②③④'[i]+' '+q).join('\n')}`;
 }
 async function talkProf(){
   const intro=S.phase==='act'?'我是思華老師。九說我最熟，但答案要你們自己找。想問什麼？':S.phase==='wait'?'你已經做了決定。等亮牌之後，回頭想想：為什麼不是另一個說？':'我是思華老師。九說有什麼想問的，都可以來找我。';
@@ -2192,7 +2194,10 @@ if(/[?&]tab\b/.test(location.search))window.__six={S,P,NPCS,players,talkTo,camer
 (async()=>{try{await Promise.race([Promise.all([document.fonts.load('44px Huninn'),document.fonts.load('600 20px Fredoka')]),sleep(3500)]);}catch(e){}
   buildWorld();buildNpcs();buildGuardBoards();refreshWorld();loop();})();
 (async()=>{renderLobby();await netInit();
-  if(db){const last=lsGet('six-room');const q=(location.hash.match(/^#([A-Za-z0-9]{4})$/)||[])[1];const code=(q||last||'').toUpperCase();if(/^[A-Z0-9]{4}$/.test(code))joinRoom(code);}
+  if(db){const last=(lsGet('six-room')||'').toUpperCase();const q=((location.hash.match(/^#([A-Za-z0-9]{4})$/)||[])[1]||'').toUpperCase();
+    if(/^[A-Z0-9]{4}$/.test(q))joinRoom(q);
+    else if(/^[A-Z0-9]{4}$/.test(last)){LAST_ROOM=last;/* 上次的房間裡還有自己沒玩完的進度，才自動回去接續 */
+      try{const m=(await db.ref('rooms/'+last+'/players/'+uid).get()).val();if(m&&m.co&&(m.round??0)<ROUNDS.length)joinRoom(last);}catch(e){}}}
   renderLobby();})();
 })();
 </script>
