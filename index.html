@@ -64,7 +64,7 @@ button{font-family:var(--f);color:inherit}
 #dots i.done{background:var(--c)}
 #dots i.cur{background:var(--c);transform:scale(1.45);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c)}
 #dots span{font-size:13px;margin-left:4px}
-#waitBub{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px;padding:7px 8px 7px 16px}
+#waitBub{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px;padding:9px 18px}
 #waitBub button{border:0;border-radius:999px;background:var(--cream);padding:5px 12px;font-weight:700;cursor:pointer}
 #toast{position:absolute;top:calc(110px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);white-space:normal;text-align:center;padding:9px 18px;font-size:15px;pointer-events:none;animation:drop .35s ease-out}
 @keyframes drop{from{transform:translate(-50%,-10px);opacity:0}}
@@ -100,6 +100,21 @@ button{font-family:var(--f);color:inherit}
 #choices.grid .ch::before{left:9px}
 
 /* 卡片與手機 */
+ #gate{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(40,52,64,.55);backdrop-filter:blur(3px);padding:20px}
+#gate[hidden]{display:none!important}
+#gate .gbox{background:#fffdf6;border:5px solid #fff;border-radius:34px;box-shadow:0 18px 50px rgba(0,0,0,.25);padding:26px 34px 24px;text-align:center;width:min(560px,100%)}
+#gateTitle{font-size:16px;font-weight:700;color:#8a7f6a;letter-spacing:.08em}
+#gateSub{font-size:22px;font-weight:900;color:#2b2a25;margin-top:6px}
+#gateNum{font-size:min(150px,30vw);line-height:1.05;font-weight:900;color:#20b2a4;margin:10px 0 6px;font-variant-numeric:tabular-nums}
+#gateNum small{font-size:.28em;margin-left:.12em;font-weight:800}
+#gateNum.low{color:#e8702a}
+#gateNum.pop{animation:gpop .8s ease-out}
+@keyframes gpop{0%{transform:scale(1.5);opacity:.2}40%{transform:scale(1);opacity:1}}
+#gateList{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#gateList span{background:#efe6d2;color:#7a7364;border-radius:999px;padding:6px 13px;font-size:14px;font-weight:700}
+#gateList span.ok{background:#d9f2e4;color:#2e8a5a}
+#gateList span.ok::before{content:'✓ '}
+#gateFoot{margin-top:14px;font-size:14px;color:#7a7364}
 .ovl{position:fixed;inset:0;z-index:20;background:rgba(92,74,48,.32);display:flex;align-items:center;justify-content:center;padding-block:calc(14px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-bottom,0px));padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px))}
 .card{position:relative;background:var(--paper);border-radius:30px;width:100%;max-width:700px;max-height:100%;overflow:auto;box-shadow:var(--pop);border:5px solid #fff;-webkit-user-select:text;user-select:text;animation:pop2 .25s ease-out}
 @keyframes pop2{from{transform:translateY(10px) scale(.98);opacity:0}}
@@ -274,7 +289,7 @@ body.talk #jBtn,body.talk #vBtn{display:none!important}
     <button id="evBtn" aria-label="看這回合的事件卡（C）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>事件卡</button>
     <button id="mapBtn" aria-label="打開全島地圖（M）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 3.5v14.5M15 6v14.5"/></svg>地圖</button>
   </div>
-  <div class="bub" id="waitBub" hidden><span id="waitTxt"></span><button id="skipWait">不等了</button></div>
+  <div class="bub" id="waitBub" hidden><span id="waitTxt"></span></div>
   <div class="bub" id="toast" hidden></div>
   <div class="bub" id="prompt" hidden><span class="abtn">E</span><span id="promptTxt"></span></div>
   <div id="banner"><small id="bnTop"></small><b id="bnBig"></b></div>
@@ -289,6 +304,7 @@ body.talk #jBtn,body.talk #vBtn{display:none!important}
 </div>
 <div id="film" hidden><div class="film-box"><div class="film-stage"><canvas id="filmC" width="1280" height="720"></canvas><div id="filmStart"><p>看完規則、準備好了，就按下面的按鈕開始播放</p><button class="btn" id="filmPlay">▶ 開始播放</button><small>不想看可以按右下角「略過影片」，之後找主持人可以重播</small></div></div><div class="film-bar"><span id="filmLabel"></span><div class="film-prog"><i id="filmProg"></i></div><button class="btn ghost" id="filmPause">暫停</button><button class="btn ghost" id="filmSpeed">2 倍速</button><button class="btn" id="filmSkip">略過影片</button></div></div></div>
 <div id="fade" hidden></div>
+<div id="gate" hidden><div class="gbox"><div id="gateTitle"></div><div id="gateSub"></div><div id="gateNum">60</div><div id="gateList"></div><div id="gateFoot"></div></div></div>
 <div class="ovl" id="mapWrap" hidden><div class="card" id="mapCard" role="dialog" aria-modal="true" aria-label="全島地圖"><button id="mapX" aria-label="關閉地圖">✕</button><h3>全島地圖</h3><canvas id="mapCv"></canvas><div class="hint">點區域名稱可以直接傳送・按 M 或 Esc 關閉</div></div></div>
 <div class="ovl" id="cardWrap" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
 <div class="ovl" id="phone" hidden><div class="ph"><div class="ph-top"><b id="phTitle">園區手機</b><button id="phClose">關閉</button></div><div class="ph-body" id="phBody"></div></div></div>
@@ -1093,7 +1109,7 @@ $('choices').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b|
 async function talk(name,color,lines){for(const l of lines){const v=await dialog(name,color,l,null,{skip:lines.length>2});if(v==='skip')break;}}
 
 let cardRes=null;
-const overlayOpen=()=>!$('cardWrap').hidden||!$('phone').hidden||!$('mapWrap').hidden;
+const overlayOpen=()=>!$('cardWrap').hidden||!$('phone').hidden||!$('mapWrap').hidden||!$('gate').hidden;
 function card(head,color,body,buttons){return new Promise(res=>{if(cardRes)cardRes(null);cardRes=res;uiBusy++;unlockMouse();$('card').classList.toggle('lobbyCard',!!head.lobby);
   $('card').style.setProperty('--cc',color||HOSTC);
   $('card').innerHTML=`<div class="card-h"><small>${head.top||''}</small><h2>${head.title}</h2></div><div class="card-b">${body}<div class="btns">${(buttons||[['好','ok']]).map(([t,v,cls],i)=>`<button class="btn ${cls||''}" data-v="${v}" ${i===0?'data-f':''}>${t}</button>`).join('')}</div></div>`;
@@ -1758,7 +1774,7 @@ function rulesHTML(){const r=Math.min(S.round,ROUNDS.length-1),rd=ROUNDS[r];
   <div class="note"><b>合作（第 2、7 回合）</b><br>雙方各投入 1～6 資本，S、A 級各得 1 分；雙方拿回本金，再平分額外綜效。第 2 回合的收益可以用在第 5 回合投資或第 7 回合合作。</div>
   <div class="note"><b>永續投資（第 5、8 回合）</b><br>買 5 或 8 資本的方案，判斷它屬於哪一說：答對得 1 或 2 分；答錯退回 2 或 4 資本。</div>
   <div class="note"><b>初始優勢</b><br>每家一項，全場限用 1 次，時機到了主持人會問你。</div>
-  <div class="note"><b>同步亮牌</b><br>同房間的組別都選完才一起亮牌；最多等 ${WAIT_S} 秒，也可以按「不等了」。</div>`;}
+  <div class="note"><b>同步亮牌</b><br>同房間的組別都選完才一起亮牌；最多等到最慢那組的作答時間用完。看完答案後，要等所有組都看完，才一起進入下一回合。</div>`;}
 function talkBoard(){return card({top:'規則布告欄',title:`第 ${Math.min(S.round,7)+1} 回合怎麼玩`},rCol(ROUNDS[Math.min(S.round,7)]),rulesHTML(),[['看懂了','ok']]);}
 
 const live=()=>S.phase==='act'||S.phase==='inviting';
@@ -1840,7 +1856,7 @@ async function beginRound(){
     const i=await dialog('主持人 阿綠',HOSTC,'你有初始優勢「平台資訊」：要私下問我某一組配對的等級嗎？全場只能用 1 次。',['使用平台資訊','留到之後再用']);
     if(i===0){useAdv();const others=COMP.filter(c=>c.id!==S.co);const j=await dialog('主持人 阿綠',HOSTC,'想問你和哪一家的配對？',others.map(c=>c.name));
       const g=rd.grades[pairKey(S.co,others[j].id)];await dialog('主持人 阿綠',HOSTC,`小聲說：你和${others[j].name}這回合是 ${g} 級。別告訴別人喔。`);}}
-  FX.focus=null;S.phase='act';S.deadline=Date.now()+ROUND_SEC[r]*1000;refreshWorld();toast(taskHint()+` 限時 ${fmtSec(ROUND_SEC[r])}，右上角有倒數。`,4600);
+  FX.focus=null;S.phase='act';S.deadline=Date.now()+ROUND_SEC[r]*1000;push({dl:Date.now()+tOff+ROUND_SEC[r]*1000,dlR:r});refreshWorld();toast(taskHint()+` 限時 ${fmtSec(ROUND_SEC[r])}，右上角有倒數。`,4600);
 }
 function useAdv(){S.advUsed=true;push({advUsed:true});}
 function eventCard(){const rd=ROUNDS[S.round],me=coOf(S.co);
@@ -1956,15 +1972,17 @@ async function checkIncoming(){
 /* 送出、等待、亮牌 */
 function submit(pick){if(S.phase!=='act'&&S.phase!=='inviting')return;S.picks[S.round]=pick;push({['picks/'+S.round]:pick});if(pick.kind==='coop'&&pick.partner)rejectPending();S.phase='wait';S.waitT0=Date.now();refreshWorld();
   toast(humans().length?'已送出。等其他組選完就一起亮牌。':'已送出，準備亮牌。');setTimeout(checkWait,humans().length?400:1200);}
-function pendingHumans(){return humans().filter(([,p])=>p.round===S.round&&!(p.picks&&p.picks[S.round]));}
-const WAIT_S=75;
+function pendingHumans(){return humans().filter(([,p])=>(p.round??-1)<S.round||p.round===S.round&&!(p.picks&&p.picks[S.round]));}
+const WAIT_S=90;
 function checkWait(){
   if(S.phase!=='wait'){$('waitBub').hidden=true;return;}
-  const pend=pendingHumans(),left=Math.max(0,WAIT_S-Math.floor((Date.now()-S.waitT0)/1000));
-  if(pend.length&&left>0&&!S.skipWait){$('waitBub').hidden=false;$('waitTxt').textContent=`等 ${pend.length} 組選完（${pend.map(([,p])=>p.nick||'?').join('、')}）・${left} 秒`;return;}
+  /* 等到所有還沒選的組都選完，或他們的作答時間都用完（+8 秒緩衝）；還在看影片、還沒開始作答的組也要等，最多 5 分鐘 */
+  const pend=pendingHumans(),now=Date.now()+tOff,started=pend.filter(([,p])=>p.round===S.round&&p.dlR===S.round&&p.dl);
+  const allStarted=started.length===pend.length,lastDl=Math.max(0,...started.map(([,p])=>p.dl));
+  const left=allStarted?Math.ceil((lastDl+8000-now)/1000):Math.ceil((S.waitT0+300000-Date.now())/1000);
+  if(pend.length&&left>0&&!S.skipWait){$('waitBub').hidden=false;$('waitTxt').textContent=`等 ${pend.length} 組選完（${pend.map(([,p])=>(p.nick||'?')+((p.round??-1)<S.round||p.dlR!==S.round?'・還沒開始作答':'')).join('、')}）${allStarted?`・最多 ${left} 秒`:''}`;return;}
   $('waitBub').hidden=true;if(uiBusy||overlayOpen())return;reveal();
 }
-$('skipWait').addEventListener('click',()=>{S.skipWait=true;checkWait();});
 
 function resultOf(co,pick,r,mine){
   const rd=ROUNDS[r];if(!pick)return {sc:0,cap:0,txt:'還在思考'};
@@ -2015,9 +2033,23 @@ async function reveal(){
     if(h){pk=h.picks&&h.picks[r];rs=pk?resultOf(c.id,pk,r,false):{txt:'還在思考',sc:0};who=h.nick||'真人';}else{pk=S.botPick[r][c.id];rs=pk.res;who='電腦代打';}
     return `<div class="row"><span class="dot" style="background:${c.color}"></span><span>${c.name}<small>${esc(who)}・${esc(rs.txt||'')}</small></span><span class="pts">${rs.sc?'+'+rs.sc:'0'} 分</span></div>`;}).join('');
   await card({top:`第 ${r+1} 回合亮牌・${rd.title}`,title:head},rCol(rd),`<div class="res"><span class="big" style="background:${res.sc?'#79c652':'#c9b994'}">${rd.type==='coop'&&pick.partner?res.g:res.sc?'✓':'—'}</span><div>${chips}</div></div>${detail}<h3>其他公司同時亮牌</h3><div class="rows">${rows}</div>`,[[r<ROUNDS.length-1?`前往第 ${r+2} 回合`:'看最終結果','next']]);
+  push({ready:r});await gateNext(r);
   S.round++;push({round:S.round});hud();
   if(S.round>=ROUNDS.length)ending();else beginRound();
 }
+/* 下一回合的閘門：等房間裡所有在線的組都看完這回合答案，最多 60 秒，然後 3、2、1 一起開始 */
+const GATE_S=60;
+async function gateNext(r){if(!roomRef)return;const t0=Date.now(),last=r>=ROUNDS.length-1,nxt=last?'最終結果':`第 ${r+2} 回合`;
+  const el=$('gate');el.hidden=false;lookHint();$('gateTitle').textContent=`第 ${r+1} 回合結束`;$('gateSub').textContent=`等所有組都看完答案，再一起進入${nxt}`;$('gateFoot').textContent='';
+  while(true){const others=humans().filter(([,p])=>(p.round??-1)<=r);const notReady=others.filter(([,p])=>!(p.ready>=r));
+    const left=Math.max(0,GATE_S-Math.floor((Date.now()-t0)/1000));
+    $('gateNum').innerHTML=`${left}<small>秒</small>`;$('gateNum').classList.toggle('low',left<=10);
+    $('gateList').innerHTML=`<span class="ok">${esc(coOf(S.co).short)}・你們</span>`+others.map(([,p])=>{const ok=p.ready>=r;return `<span class="${ok?'ok':''}">${esc(p.nick||coOf(p.co).short)}・${ok?'看完了':'還在看答案'}</span>`;}).join('');
+    $('gateFoot').textContent=notReady.length?`還差 ${notReady.length} 組・時間到會自動進入${nxt}`:'大家都看完了！';
+    if(!notReady.length||left<=0)break;await sleep(250);}
+  $('gateList').innerHTML='';$('gateFoot').textContent='';$('gateSub').textContent=`${nxt}即將開始`;$('gateNum').classList.remove('low');
+  for(const n of [3,2,1]){$('gateNum').textContent=n;$('gateNum').classList.remove('pop');void $('gateNum').offsetWidth;$('gateNum').classList.add('pop');await sleep(800);}
+  el.hidden=true;lookHint();}
 
 /* 排行與結局 */
 function standings(){const list=COMP.map(c=>{if(c.id===S.co)return {c,who:S.nick+'（你）',sc:S.sc,cap:S.cap,me:true};const h=humanAny(c.id);if(h)return {c,who:h.nick||'真人',sc:h.sc||0,cap:h.cap??6};const b=S.bots[c.id]||{sc:0,cap:6};return {c,who:'電腦代打',sc:b.sc,cap:b.cap};});
