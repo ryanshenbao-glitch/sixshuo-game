@@ -64,7 +64,7 @@ button{font-family:var(--f);color:inherit}
 #dots i.done{background:var(--c)}
 #dots i.cur{background:var(--c);transform:scale(1.45);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c)}
 #dots span{font-size:13px;margin-left:4px}
-#waitBub{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px;padding:7px 8px 7px 16px}
+#waitBub{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px;padding:9px 18px}
 #waitBub button{border:0;border-radius:999px;background:var(--cream);padding:5px 12px;font-weight:700;cursor:pointer}
 #toast{position:absolute;top:calc(110px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);white-space:normal;text-align:center;padding:9px 18px;font-size:15px;pointer-events:none;animation:drop .35s ease-out}
 @keyframes drop{from{transform:translate(-50%,-10px);opacity:0}}
@@ -289,7 +289,7 @@ body.talk #jBtn,body.talk #vBtn{display:none!important}
     <button id="evBtn" aria-label="看這回合的事件卡（C）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>事件卡</button>
     <button id="mapBtn" aria-label="打開全島地圖（M）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 3.5v14.5M15 6v14.5"/></svg>地圖</button>
   </div>
-  <div class="bub" id="waitBub" hidden><span id="waitTxt"></span><button id="skipWait">不等了</button></div>
+  <div class="bub" id="waitBub" hidden><span id="waitTxt"></span></div>
   <div class="bub" id="toast" hidden></div>
   <div class="bub" id="prompt" hidden><span class="abtn">E</span><span id="promptTxt"></span></div>
   <div id="banner"><small id="bnTop"></small><b id="bnBig"></b></div>
@@ -1774,7 +1774,7 @@ function rulesHTML(){const r=Math.min(S.round,ROUNDS.length-1),rd=ROUNDS[r];
   <div class="note"><b>合作（第 2、7 回合）</b><br>雙方各投入 1～6 資本，S、A 級各得 1 分；雙方拿回本金，再平分額外綜效。第 2 回合的收益可以用在第 5 回合投資或第 7 回合合作。</div>
   <div class="note"><b>永續投資（第 5、8 回合）</b><br>買 5 或 8 資本的方案，判斷它屬於哪一說：答對得 1 或 2 分；答錯退回 2 或 4 資本。</div>
   <div class="note"><b>初始優勢</b><br>每家一項，全場限用 1 次，時機到了主持人會問你。</div>
-  <div class="note"><b>同步亮牌</b><br>同房間的組別都選完才一起亮牌；最多等到最慢那組的作答時間用完，也可以按「不等了」。看完答案後，要等所有組都看完，才一起進入下一回合。</div>`;}
+  <div class="note"><b>同步亮牌</b><br>同房間的組別都選完才一起亮牌；最多等到最慢那組的作答時間用完。看完答案後，要等所有組都看完，才一起進入下一回合。</div>`;}
 function talkBoard(){return card({top:'規則布告欄',title:`第 ${Math.min(S.round,7)+1} 回合怎麼玩`},rCol(ROUNDS[Math.min(S.round,7)]),rulesHTML(),[['看懂了','ok']]);}
 
 const live=()=>S.phase==='act'||S.phase==='inviting';
@@ -1983,7 +1983,6 @@ function checkWait(){
   if(pend.length&&left>0&&!S.skipWait){$('waitBub').hidden=false;$('waitTxt').textContent=`等 ${pend.length} 組選完（${pend.map(([,p])=>(p.nick||'?')+((p.round??-1)<S.round||p.dlR!==S.round?'・還沒開始作答':'')).join('、')}）${allStarted?`・最多 ${left} 秒`:''}`;return;}
   $('waitBub').hidden=true;if(uiBusy||overlayOpen())return;reveal();
 }
-$('skipWait').addEventListener('click',()=>{S.skipWait=true;checkWait();});
 
 function resultOf(co,pick,r,mine){
   const rd=ROUNDS[r];if(!pick)return {sc:0,cap:0,txt:'還在思考'};
