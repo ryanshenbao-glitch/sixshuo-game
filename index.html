@@ -1999,7 +1999,7 @@ return {
 function playFilm(i){cameraCut();return new Promise(then=>{
   uiBusy++;unlockMouse();for(const k in K)K[k]=false;$('prompt').hidden=true;
   const rd=ROUNDS[i];const lines=rd.trailer||chunkLines(rd.event);const per=lines.length>8?2.3:2.8;
-  film={i,then,t:0,prev:performance.now(),speed:1,paused:false,dur:1.6+lines.length*per+3.4,lines,per,last:null};
+  film={i,then,t:0,prev:performance.now(),speed:1,paused:false,dur:1.6+lines.length*per+3.4,lines,per,last:null};bgmSync();
   if(FILMS.has(i)){FILMS.set(i);film.custom=FILMS;film.dur=FILMS.DUR();FILMS.reset();FILMS.start();}
   film.paused=true;film.waitStart=true;if(film.custom)film.custom.pause(true);$('filmStart').hidden=false;
   $('filmLabel').textContent='第 '+(i+1)+' 回合 · '+rd.title;$('filmProg').style.width='0%';$('filmPause').textContent='播放';$('filmSpeed').textContent='2 倍速';
@@ -2007,7 +2007,26 @@ function playFilm(i){cameraCut();return new Promise(then=>{
   setTimeout(()=>$('filmPlay').focus({preventScroll:true}),30);
   const tick=now=>{if(!film)return;const dt=Math.min(0.1,(now-film.prev)/1000);film.prev=now;if(!film.paused)film.t+=dt*film.speed;if(film.custom){film.custom.render(film.t,$('filmC').getContext('2d'));$('filmProg').style.width=Math.min(100,film.t/film.dur*100)+'%';if(film.t>=film.dur){endFilm();return;}}else drawFilm(film.t);requestAnimationFrame(tick);};requestAnimationFrame(tick);
 });}
-function endFilm(){if(!film)return;const f=film;if(f.custom){f.custom.pause(false);f.custom.stop();}film=null;$('film').hidden=true;uiBusy=Math.max(0,uiBusy-1);canvas.focus({preventScroll:true});lookHint();if(f.then)f.then();}
+/* ───────── 背景音樂：原創 8 小節循環（C–Am–F–G），三角波低音＋木琴和弦＋柔和方波旋律 ───────── */
+const BGM={g:null,next:0,step:0,timer:0,VOL:0.07};
+const bgmHz=n=>261.63*2**(n/12);
+const BGM_CH=[[0,[0,4,7]],[-3,[0,4,9]],[-7,[0,5,9]],[-5,[2,7,11]],[0,[0,4,7]],[-3,[0,4,9]],[-7,[0,5,9]],[-5,[2,7,11]]];
+const _=null,BGM_MEL=[4,_,7,9,7,_,4,_, 2,4,_,0,-3,_,0,_, 5,_,9,12,9,_,5,7, 7,_,_,_,2,4,5,_, 12,_,11,9,7,_,4,7, 9,_,7,4,0,_,2,4, 5,9,12,9,7,_,5,2, 2,_,4,_,7,_,_,_];
+function bgmNote(f,t,d,type,v){const o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(BGM.g);o.start(t);o.stop(t+d+0.05);}
+function bgmTick(){const e=60/104/2;
+  while(BGM.next<actx.currentTime+0.25){const s=BGM.step%64,t=BGM.next,[root,ch]=BGM_CH[s>>3];
+    if(s%8===0)bgmNote(bgmHz(root-24),t,e*3.6,'triangle',0.55);if(s%8===4)bgmNote(bgmHz(root-17),t,e*3.6,'triangle',0.45);
+    if(s%2===1)ch.forEach(n=>bgmNote(bgmHz(n),t,e*0.9,'sine',0.11));
+    if(BGM_MEL[s]!=null)bgmNote(bgmHz(BGM_MEL[s]+12),t,e*1.7,'square',0.12);
+    BGM.next+=e;BGM.step++;}}
+/* 靜音、影片播放中、分頁切走時停；其他時候播（瀏覽器要求先有一次點擊或按鍵） */
+function bgmSync(){const want=!S.mute&&!film&&!document.hidden;
+  try{if(want){if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
+      if(!BGM.g){const lp=actx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2600;BGM.g=actx.createGain();BGM.g.gain.value=0;BGM.g.connect(lp);lp.connect(actx.destination);}
+      BGM.g.gain.setTargetAtTime(BGM.VOL,actx.currentTime,0.4);if(!BGM.timer){BGM.next=actx.currentTime+0.1;BGM.timer=setInterval(bgmTick,60);}}
+    else if(BGM.g){BGM.g.gain.setTargetAtTime(0,actx.currentTime,0.15);clearInterval(BGM.timer);BGM.timer=0;}}catch(e){}}
+addEventListener('pointerdown',bgmSync);addEventListener('keydown',bgmSync);document.addEventListener('visibilitychange',bgmSync);
+function endFilm(){if(!film)return;const f=film;if(f.custom){f.custom.pause(false);f.custom.stop();}film=null;bgmSync();$('film').hidden=true;uiBusy=Math.max(0,uiBusy-1);canvas.focus({preventScroll:true});lookHint();if(f.then)f.then();}
 function filmBegin(){if(!film||!film.waitStart)return;film.waitStart=false;$('filmStart').hidden=true;film.paused=false;film.prev=performance.now();if(film.custom)film.custom.pause(false);else boom(true);$('filmPause').textContent='暫停';}
 function filmPause(){if(!film)return;if(film.waitStart){filmBegin();return;}film.paused=!film.paused;if(film.custom)film.custom.pause(film.paused);$('filmPause').textContent=film.paused?'繼續':'暫停';}
 $('filmSkip').addEventListener('click',endFilm);
@@ -2399,7 +2418,7 @@ function openApp(k){const b=$('phBody');$('phClose').textContent='返回';const 
   if(k==='adv'){set('我的優勢');const a=ADV[S.co];b.innerHTML=`<div class="note"><b>${a.name}（${a.shuo}）</b><br>${a.text}<br><small>${a.shuo}：${a.why}</small><br>時機：${a.when}・${S.advUsed?'已經用過':'還沒用'}</div><p>每家公司各有一項初始優勢，全場限用 1 次。${ADV_INTRO}</p>${COMP.filter(c=>c.id!==S.co).map(c=>`<p><b>${c.short}・${ADV[c.id].name}</b>（${ADV[c.id].shuo}）：${ADV[c.id].text}<br><small>${ADV[c.id].shuo}：${ADV[c.id].why}</small></p>`).join('')}`;}
   if(k==='shuo'){set('九說小抄');b.innerHTML=SHUO9.map(s=>`<p><b style="color:${TH[s].color}">${s}</b>　${TH[s].desc}</p>`).join('');}
   if(k==='rule'){set('規則');b.innerHTML=rulesHTML();}
-  if(k==='snd'){S.mute=!S.mute;lsSet('six-mute',S.mute?'1':null);set('音效');b.innerHTML=`<p>音效已${S.mute?'關閉':'開啟'}。</p>`;}
+  if(k==='snd'){S.mute=!S.mute;lsSet('six-mute',S.mute?'1':null);set('音效');bgmSync();b.innerHTML=`<p>音效和背景音樂已${S.mute?'關閉':'開啟'}。</p>`;}
 }
 
 /* ───────── 主迴圈 ───────── */
@@ -2901,7 +2920,7 @@ function loop(){
   islandHD.render(t,dt);hiddenForShot.forEach(o=>o.visible=true);
 }
 setInterval(()=>{if(NPCS.length){checkWait();checkIncoming();tickTimer();}},500);
-if(/[?&]tab\b/.test(location.search))window.__six={S,P,NPCS,players,talkTo,camera,renderer,ending,hud,scene,Q,CAM,teleport,H,playFilm,islandHD,breeze,visit,tour};
+if(/[?&]tab\b/.test(location.search))window.__six={BGM,bgmSync,S,P,NPCS,players,talkTo,camera,renderer,ending,hud,scene,Q,CAM,teleport,H,playFilm,islandHD,breeze,visit,tour};
 (async()=>{try{await Promise.race([Promise.all([document.fonts.load('44px Huninn'),document.fonts.load('600 20px Fredoka')]),sleep(1600)]);}catch(e){}
   buildWorld();buildNpcs();buildGuardBoards();refreshWorld();addIslandHD();qualityApply();addEventListener('resize',qualityApply);loop();
   $('enterHD').textContent='開始遊戲';$('walkBtn').disabled=false;$('enterHD').disabled=false;})();
