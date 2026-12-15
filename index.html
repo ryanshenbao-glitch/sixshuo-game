@@ -68,6 +68,7 @@ button{font-family:var(--f);color:inherit}
 #waitBub.tr{font-size:13px;padding:7px 14px}
 #waitBub,#briefBub{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px;padding:9px 18px}
 #waitBub button,#briefBub button{border:0;border-radius:999px;background:var(--cream);padding:5px 12px;font-weight:700;cursor:pointer}
+#briefBub button.ghost{background:transparent;border:1.5px solid #c9bfa8;color:#7a705c}
 #toast{position:absolute;top:calc(110px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);white-space:normal;text-align:center;padding:9px 18px;font-size:15px;pointer-events:none;animation:drop .35s ease-out}
 @keyframes drop{from{transform:translate(-50%,-10px);opacity:0}}
 #prompt{position:absolute;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:16px;padding:7px 18px 7px 7px;cursor:pointer}
@@ -240,7 +241,7 @@ th{color:var(--ink2);font-weight:400;font-size:13px}
   #hudL .bub b{font-size:18px}
   #phoneBtn,#evBtn,#mapBtn{width:52px;height:52px;border-radius:18px}#evBtn,#mapBtn{margin-top:8px}
   #toast{top:calc(196px + env(safe-area-inset-top,0px))}
-  #waitBub,#briefBub{top:calc(248px + env(safe-area-inset-top,0px));font-size:13px}#briefBub{top:calc(128px + env(safe-area-inset-top,0px));white-space:nowrap}
+  #waitBub,#briefBub{top:calc(248px + env(safe-area-inset-top,0px));font-size:13px}#briefBub{top:calc(128px + env(safe-area-inset-top,0px));white-space:normal;width:max-content;max-width:92vw;text-align:center;justify-content:center;flex-wrap:wrap;border-radius:18px}
   #prompt{bottom:calc(170px + env(safe-area-inset-bottom,0px));font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -440,20 +441,20 @@ button{touch-action:manipulation}
     <button id="mapBtn" aria-label="打開全島地圖（M）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 3.5v14.5M15 6v14.5"/></svg>地圖</button>
   </div>
   <div class="bub" id="waitBub" hidden><span id="waitTxt"></span></div>
-  <div class="bub" id="briefBub" hidden><span>說明時間・先逛逛、看規則布告欄</span> <button id="briefGo">開始第 1 回合</button></div>
+  <div class="bub" id="briefBub" hidden><span>說明時間・先逛逛、看規則布告欄</span> <button id="briefGo">我們準備好了</button></div>
   <div class="bub" id="toast" hidden></div>
   <div class="bub" id="prompt" hidden><span class="abtn">E</span><span id="promptTxt"></span></div>
   <div id="banner"><small id="bnTop"></small><b id="bnBig"></b></div>
   <div class="bub" id="keys" hidden><kbd>WASD</kbd> 移動 <kbd>Shift</kbd> 跑步 <kbd>空白</kbd> 跳躍 <kbd>E</kbd> 互動 <kbd>V</kbd> 視角 <kbd>Esc</kbd> 釋放滑鼠</div>
   <div id="choices" hidden></div>
-  <div id="dside" hidden></div><div id="dlg" hidden role="dialog" aria-live="polite"><div id="dlgName"></div><button id="dlgSkip" hidden>略過</button><div id="dlgText"></div><div id="dlgCaret" hidden></div></div>
+  <div id="dside" hidden></div><div id="dlg" hidden role="dialog" aria-live="polite"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgCaret" hidden></div></div>
   <div id="joy" hidden><div id="knob"></div></div>
   <button id="aBtn" hidden aria-label="對話">E</button>
   <button id="jBtn" class="tb" hidden aria-label="跳">跳</button>
   <button id="vBtn" class="tb" hidden aria-label="切換視角">視角</button>
   <div class="bub" id="lookHint" hidden>點一下畫面，用滑鼠轉視角</div>
 </div>
-<div id="film" hidden><div class="film-box"><div class="film-stage"><canvas id="filmC" width="1920" height="1080"></canvas><div id="filmStart"><p>看完規則、準備好了，就按下面的按鈕開始播放</p><button class="btn" id="filmPlay">▶ 開始播放</button><small>不想看可以按右下角「略過影片」，之後找主持人可以重播</small></div></div><div class="film-bar"><span id="filmLabel"></span><div class="film-prog"><i id="filmProg"></i></div><button class="btn ghost" id="filmPause">暫停</button><button class="btn ghost" id="filmSpeed">2 倍速</button><button class="btn" id="filmSkip">略過影片</button></div></div></div>
+<div id="film" hidden><div class="film-box"><div class="film-stage"><canvas id="filmC" width="1920" height="1080"></canvas><div id="filmStart"><p>看完規則、準備好了，就按下面的按鈕開始播放</p><button class="btn" id="filmPlay">▶ 開始播放</button><small>看完之後想再看一次，可以找主持人重播</small></div></div><div class="film-bar"><span id="filmLabel"></span><div class="film-prog"><i id="filmProg"></i></div><button class="btn ghost" id="filmPause">暫停</button><button class="btn ghost" id="filmSpeed">2 倍速</button></div></div></div>
 <div id="fade" hidden></div>
 <div id="gate" hidden><div class="gbox"><div id="gateTitle"></div><div id="gateSub"></div><div id="gateNum">60</div><div id="gateList"></div><div id="gateFoot"></div></div></div>
 <div class="ovl" id="mapWrap" hidden><div class="card" id="mapCard" role="dialog" aria-modal="true" aria-label="全島地圖"><button id="mapX" aria-label="關閉地圖">✕</button><h3>全島地圖</h3><canvas id="mapCv"></canvas><div class="hint">點區域名稱可以直接傳送・按 M 或 Esc 關閉</div></div></div>
@@ -1097,6 +1098,7 @@ function chibi(color,k,opt={}){
   const bang=mesh(new THREE.SphereGeometry(0.5,14,10,0,Math.PI*2,0,Math.PI*0.4),hair,0,0.44,0.38);bang.rotation.x=0.9;head.add(bang);
   [-0.27,0.27].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(0.085,10,8),EYE);e.position.set(x,0.02,0.72);e.scale.set(1,1.5,0.6);head.add(e);
     const b=new THREE.Mesh(new THREE.CircleGeometry(0.12,12),BLUSH);b.position.set(x*1.45,-0.18,0.69);b.rotation.y=x*0.6;head.add(b);});
+  if(opt.suit){/* 西裝：胸口一塊 V 字形的淺藍襯衫 */const v=mesh(new THREE.CylinderGeometry(0.2,0.015,0.46,3),opt.suit,0,1.1,0.41);v.rotation.y=Math.PI;v.scale.z=0.32;g.add(v);}
   if(opt.hat){head.add(mesh(new THREE.CylinderGeometry(0.55,0.75,0.35,16),opt.hat,0,0.72,0),mesh(new THREE.CylinderGeometry(1.05,1.05,0.06,20),opt.hat,0,0.56,0));}
   if(opt.glasses){[-0.27,0.27].forEach(x=>{const r=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.035,6,18),EYE);r.position.set(x,0.03,0.76);head.add(r);});const br=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.03,0.03),EYE);br.position.set(0,0.06,0.79);head.add(br);}
   const sh=new THREE.Mesh(new THREE.CircleGeometry(0.7,20),new THREE.MeshBasicMaterial({color:0x3b2f24,transparent:true,opacity:.16,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=0.03;root.add(sh);
@@ -1196,7 +1198,7 @@ function lookHint(){const el=$('lookHint');if(el)el.hidden=isTouch||locked||S.ph
 function look(dx,dy){CAM.yaw-=dx*0.0026;if(CAM.fp)CAM.fpPitch=Math.max(-1.3,Math.min(1.3,CAM.fpPitch-dy*0.0022));else CAM.pitch=Math.max(0.04,Math.min(1.25,CAM.pitch+dy*0.0022));}
 function toggleView(){CAM.fp=!CAM.fp;if(meCh)meCh.root.visible=!CAM.fp;if(CAM.fp)CAM.fpPitch=-0.05;toast(CAM.fp?'第一人稱視角（V 切回第三人稱）':'第三人稱視角（V 切到第一人稱）',1600);}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;K[e.code]=true;
-  if(film){if(e.code==='Escape'){endFilm();}if(e.code==='KeyP'||e.code==='Space'){e.preventDefault();filmPause();}return;}
+  if(film){if(e.code==='KeyP'||e.code==='Space'){e.preventDefault();filmPause();}return;}
   if(S.phase==='roam'&&['Tab','KeyR','KeyC','KeyM'].includes(e.code))return;
   if((e.code==='Tab'||(e.code==='KeyR'&&!e.repeat))&&$('mapWrap').hidden){if(S.phase==='lobby'||dlgActive()||!$('cardWrap').hidden)return;e.preventDefault();togglePhone();return;}
   if(e.code==='KeyC'&&!e.repeat&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){if(S.phase!=='lobby'&&$('cardWrap').hidden){e.preventDefault();showEventCard();return;}}
@@ -1318,7 +1320,7 @@ const dlgActive=()=>!!D;
 function dialog(name,color,text,opts,o={}){
   return new Promise(res=>{uiBusy++;unlockMouse();lookHint();document.body.classList.add('talk');D={res,text,opts,i:0,done:false,timer:null};
     $('dlgName').textContent=name;$('dlg').style.setProperty('--nc',color||'#f8d454');$('dlg').hidden=false;$('dlgCaret').hidden=true;$('choices').hidden=true;
-    $('dlgSkip').hidden=!o.skip;D.skip=o.skip;const sd=$('dside');if(o.side){sd.innerHTML=o.side;sd.style.setProperty('--sc',o.sideColor||color||HOSTC);sd.hidden=false;}else sd.hidden=true;$('dlgText').textContent='';
+    D.skip=false;const sd=$('dside');if(o.side){sd.innerHTML=o.side;sd.style.setProperty('--sc',o.sideColor||color||HOSTC);sd.hidden=false;}else sd.hidden=true;$('dlgText').textContent='';
     const tick=()=>{if(!D)return;D.i=Math.min(text.length,D.i+1);$('dlgText').textContent=text.slice(0,D.i);if(D.i%2===0&&text[D.i-1]&&text[D.i-1].trim())blip(380+Math.random()*320,0.045,0.025);
       if(D.i>=text.length){finishType();return;}D.timer=setTimeout(tick,/[，。？！：]/.test(text[D.i-1])?110:26);};
     tick();});
@@ -1329,9 +1331,9 @@ function finishType(){if(!D)return;clearTimeout(D.timer);D.i=D.text.length;$('dl
   else $('dlgCaret').hidden=false;}
 function closeDlg(v){if(!D)return;const r=D.res;clearTimeout(D.timer);D=null;document.body.classList.remove('talk');$('dlg').hidden=true;$('dside').hidden=true;$('choices').hidden=true;uiBusy=Math.max(0,uiBusy-1);r(v);setTimeout(lookHint,0);}
 function dlgAdvance(){if(!D)return;if(!D.done){finishType();return;}if(!(D.opts&&D.opts.length))closeDlg(0);}
-$('dlg').addEventListener('click',e=>{if(e.target.id==='dlgSkip'){closeDlg('skip');return;}dlgAdvance();});
+$('dlg').addEventListener('click',()=>dlgAdvance());
 $('choices').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b||b.disabled)return;blip(660,0.06,0.04);closeDlg(+b.dataset.i);});
-async function talk(name,color,lines){for(const l of lines){const v=await dialog(name,color,l,null,{skip:lines.length>2});if(v==='skip')break;}}
+async function talk(name,color,lines){for(const l of lines){const v=await dialog(name,color,l,null,{});if(v==='skip')break;}}
 
 let cardRes=null;
 const overlayOpen=()=>!$('cardWrap').hidden||!$('phone').hidden||!$('mapWrap').hidden||!$('gate').hidden;
@@ -1364,8 +1366,7 @@ function joinRoom(code){
   meRef.child('online').onDisconnect().set(false);/* 換房間時也要登記：關掉網頁後這個房間的紀錄才會變離線 */
   roomRef.child('players').on('value',s=>{for(const k in players)delete players[k];Object.assign(players,s.val()||{});onPlayers();});
   roomRef.child('inv').on('value',s=>{invs=s.val()||{};onInvs();});
-  roomRef.child('go').on('value',s=>setGo(s.val()));
-  if(!joinRoom.hooked){joinRoom.hooked=true;db.ref('.info/connected').on('value',s=>{if(s.val()&&meRef){meRef.child('online').onDisconnect().set(false);if(S.co&&S.phase!=='lobby')meRef.update({online:true,seen:firebase.database.ServerValue.TIMESTAMP});}netBadge();});}
+    if(!joinRoom.hooked){joinRoom.hooked=true;db.ref('.info/connected').on('value',s=>{if(s.val()&&meRef){meRef.child('online').onDisconnect().set(false);if(S.co&&S.phase!=='lobby')meRef.update({online:true,seen:firebase.database.ServerValue.TIMESTAMP});}netBadge();});}
 }
 /* 心跳：在園區裡每 20 秒更新一次「最後出現時間」；超過 60 秒沒更新就當作已離開（處理網頁關掉但沒被標成離線的情況） */
 const fresh=p=>!!p.seen&&(Date.now()+tOff)-p.seen<60000;
@@ -1563,7 +1564,7 @@ function drawFilm(t){
     x.fillStyle='#fff';x.font='700 34px '+NF;x.fillText(rd.type==='coop'?'找到你的夥伴':rd.type==='invest'?'押上你的資本':'選擇你的說',640,482);x.globalAlpha=1;}
   x.fillStyle='#000';x.fillRect(0,0,1280,78);x.fillRect(0,642,1280,78);
   x.textAlign='left';x.fillStyle='#7d8693';x.font='700 20px '+NF;x.fillText((rd.type==='coop'?'合作':rd.type==='invest'?'投資':'風險')+'快訊 · 第 '+(film.i+1)+' 回合',32,40);
-  x.textAlign='right';x.fillText('Esc 略過 · 空白鍵暫停',1248,682);
+  x.textAlign='right';x.fillText('空白鍵暫停',1248,682);
   $('filmProg').style.width=Math.min(100,t/film.dur*100)+'%';
   if(t>=film.dur)endFilm();
 }
@@ -1985,7 +1986,7 @@ function draw(){
   const vg=x.createRadialGradient(640,360,260,640,360,780);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.75)');x.fillStyle=vg;x.fillRect(0,0,1280,720);
   x.fillStyle='#000';x.fillRect(0,0,1280,70);x.fillRect(0,650,1280,70);
   x.textAlign='left';x.textBaseline='middle';x.fillStyle='#5d6674';x.font='700 18px '+NF;x.fillText((cur.intro==='合作回合'?'合作':cur.intro==='永續投資回合'?'投資':'風險')+'快訊 · 第 '+cur.n+' 回合',30,36);
-  x.textAlign='right';x.fillText('Esc 略過 · 空白鍵暫停',1250,682);
+  x.textAlign='right';x.fillText('空白鍵暫停',1250,682);
 }
 return {
   has:i=>i>=0&&i<ROUNDS.length,
@@ -2033,7 +2034,7 @@ addEventListener('pointerdown',bgmSync);addEventListener('keydown',bgmSync);docu
 function endFilm(){if(!film)return;const f=film;if(f.custom){f.custom.pause(false);f.custom.stop();}film=null;bgmSync();$('film').hidden=true;uiBusy=Math.max(0,uiBusy-1);canvas.focus({preventScroll:true});lookHint();if(f.then)f.then();}
 function filmBegin(){if(!film||!film.waitStart)return;film.waitStart=false;$('filmStart').hidden=true;film.paused=false;film.prev=performance.now();if(film.custom)film.custom.pause(false);else boom(true);$('filmPause').textContent='暫停';}
 function filmPause(){if(!film)return;if(film.waitStart){filmBegin();return;}film.paused=!film.paused;if(film.custom)film.custom.pause(film.paused);$('filmPause').textContent=film.paused?'繼續':'暫停';}
-$('filmSkip').addEventListener('click',endFilm);
+
 $('filmPause').addEventListener('click',filmPause);$('filmPlay').addEventListener('click',filmBegin);
 $('filmSpeed').addEventListener('click',()=>{if(!film)return;film.speed=film.speed===1?2:1;$('filmSpeed').textContent=film.speed===1?'2 倍速':'1 倍速';});
 
@@ -2120,17 +2121,40 @@ async function talkBeacon(n){const others=ZONES.filter(z=>z.id!==n.zone);
 const myRisk=()=>ROUNDS[S.round].data[S.co];
 function taskHint(){const rd=ROUNDS[S.round];return rd.type==='risk'?'去廣場找頭上有「!」的說守護者，選一個說。':rd.type==='coop'?'走到其他公司家門口，邀請一家合作。':'回你自己的公司門口，跟兩位方案顧問談投資。';}
 /* 開場說明時間：進園區後先自由逛、看規則布告欄；任何一組按「開始第 1 回合」，同房間所有組一起開始 */
-function setGo(v){S.go=v;if(v&&S.goRes){const r=S.goRes;S.goRes=null;if(D)closeDlg(-1);if(cardRes)closeCard(null);r();}}
-async function briefGate(){if(S.go)return;S.phase='brief';hud();refreshWorld();$('briefBub').hidden=false;
-  toast('說明時間：可以先到處逛、看規則布告欄。準備好了按上方「開始第 1 回合」，同房間的組會一起開始。',6000);
-  await new Promise(r=>S.goRes=r);$('briefBub').hidden=true;}
+/* 開場說明時間：每組自己按「我們準備好了」；同房間「還在第 1 回合前」的組都按了才一起開始。
+   有人一直沒按：第一組按下後 BRIEF_S 秒自動開始（畫面上有倒數）。按錯可以取消。 */
+const BRIEF_S=90;
+const briefPeers=()=>humans().filter(([,p])=>(p.round??0)===0&&!(p.picks&&p.picks[0]));
+function briefState(){
+  if(!roomRef)return {go:!!S.briefReady,peers:[],readyN:S.briefReady?1:0,total:1,left:null};
+  const peers=briefPeers();const rd=peers.filter(([,p])=>p.brief);
+  const times=rd.map(([,p])=>p.briefAt||0).filter(Boolean);if(S.briefReady&&S.briefAt)times.push(S.briefAt);
+  const left=times.length?Math.max(0,Math.ceil((Math.min(...times)+BRIEF_S*1000-(Date.now()+tOff))/1000)):null;
+  const readyN=rd.length+(S.briefReady?1:0),total=peers.length+1;
+  return {go:readyN===total||(left!==null&&left<=0),peers,readyN,total,left};}
+function briefDraw(st){const b=$('briefBub');const t=b.querySelector('span'),g=$('briefGo');
+  if(!S.briefReady){t.textContent=st.total>1?`說明時間・先逛逛、看規則布告欄（已準備 ${st.readyN}/${st.total} 組）`:'說明時間・先逛逛、看規則布告欄';g.textContent='我們準備好了';g.classList.remove('ghost');}
+  else{t.textContent=`已準備 ${st.readyN}/${st.total} 組・等其他組`+(st.left!==null?`（${st.left} 秒後自動開始）`:'');g.textContent='取消';g.classList.add('ghost');}}
+function setBrief(on){if(S.phase!=='brief')return;S.briefReady=on?1:0;S.briefAt=on?Date.now()+tOff:0;
+  push({brief:on?1:0,briefAt:on&&window.firebase?firebase.database.ServerValue.TIMESTAMP:null});
+  if(on&&roomRef)toast('好！等同房間其他組也按「我們準備好了」，就一起開始。',4000);briefDraw(briefState());}
+async function briefGate(){S.phase='brief';FX.focus=null;CAM.yaw=0;/* 說明時間：鏡頭跟著角色，可以自由走動 */S.briefReady=0;S.briefAt=0;if(meRef)push({brief:0,briefAt:null});hud();refreshWorld();$('briefBub').hidden=false;
+  toast(roomRef?'說明時間：先到處逛、看規則布告欄。準備好了按上方「我們準備好了」，同房間每一組都按了就一起開始。':'說明時間：先到處逛、看規則布告欄。準備好了按上方「我們準備好了」。',7000);
+  let st;while(true){st=briefState();briefDraw(st);if(st.go)break;await sleep(400);}
+  $('briefBub').hidden=true;
+  if(!S.briefReady){if(D)closeDlg(-1);if(cardRes)closeCard(null);}/* 只有時間到、自己還沒按的組才會被關掉視窗 */
+  if(roomRef&&st.total>1){const el=$('gate');el.hidden=false;lookHint();$('gateTitle').textContent='說明時間結束';$('gateSub').textContent='第 1 回合即將開始';$('gateList').innerHTML='';$('gateFoot').textContent='';$('gateNum').classList.remove('low');
+    for(const n of [3,2,1]){$('gateNum').textContent=n;$('gateNum').classList.remove('pop');void $('gateNum').offsetWidth;$('gateNum').classList.add('pop');await sleep(800);}
+    el.hidden=true;lookHint();}
+  push({brief:null,briefAt:null});}
 async function askStart(){if(S.phase!=='brief'||uiBusy||overlayOpen())return;
-  const i=await dialog('主持人 阿綠',HOSTC,roomRef?'大家都準備好了嗎？按下後，房間裡所有組會一起開始第 1 回合。':'準備好了嗎？按下後就開始第 1 回合。',['開始第 1 回合','再等一下']);
-  if(i===0&&S.phase==='brief'){if(roomRef)roomRef.child('go').set(Date.now()).catch(()=>setGo(1));else setGo(1);}}
-$('briefGo').addEventListener('click',e=>{e.stopPropagation();askStart();});
+  if(S.briefReady){const i=await dialog('主持人 阿綠',HOSTC,'你們已經按了準備好，正在等其他組。要取消嗎？',['繼續等','取消準備']);if(i===1)setBrief(false);return;}
+  const i=await dialog('主持人 阿綠',HOSTC,roomRef?'準備好了嗎？按下後會等同房間其他組也準備好，再一起開始第 1 回合。':'準備好了嗎？按下後就開始第 1 回合。',['我們準備好了','再逛一下']);
+  if(i===0)setBrief(true);}
+$('briefGo').addEventListener('click',e=>{e.stopPropagation();setBrief(!S.briefReady);});
 async function beginRound(){
   if(S.round===0)await briefGate();
-  const r=S.round,rd=ROUNDS[r];S.phase='intro';S.cur={ch:[]};S.removed=[];S.inviting=null;S.skipWait=false;
+  const r=S.round,rd=ROUNDS[r];S.phase='intro';setDusk(r>=4);/* 後四回合（第 5–8 回合）變晚霞 */S.cur={ch:[]};S.removed=[];S.inviting=null;S.skipWait=false;
   push({round:r});hud();refreshWorld();P.x=0;P.z=13.5;P.y=0;P.vy=0;P.tx=null;P.ry=Math.PI;CAM.yaw=0;S.deadline=0;FX.focus={x:-1.5,z:-5};
   banner(`第 ${r+1} 回合・${rd.eraName}`,rd.title,rCol(rd));blip(523,0.15,0.05,'sine');setTimeout(()=>blip(784,0.2,0.05,'sine'),160);
   await sleep(1200);
@@ -2655,7 +2679,7 @@ function setupLight(){
  islandHD.render=(t,dt)=>{
   const low=(mode===2||mode===0&&Q.lv>=2);
   breeze.time.value=t;
-  const d=breeze.dusk.value+=(breeze.target-breeze.dusk.value)*(1-Math.exp(-dt*4));
+  const d=breeze.dusk.value+=(breeze.target-breeze.dusk.value)*(1-Math.exp(-dt*1.3));
   sun.color.set('#fff0ce').lerp(c.set('#ff9956'),d);sun.intensity=.526+.15*d;
   sun.position.y=sun.target.position.y+44-d*30;
   hemi.color.set('#e6f4ff').lerp(c.set('#a69cca'),d);hemi.groundColor.set('#ffe1c7').lerp(c.set('#fba088'),d);hemi.intensity=.67-.122*d;
@@ -2745,6 +2769,7 @@ function walkOut(){joy.x=joy.y=0;joyId=null;knob.style.transform='';
 $('walkBtn').onclick=walkIn;$('walkExit').onclick=walkOut;
 $('goLeft').onclick=()=>visit(tour.loc-1);$('goRight').onclick=()=>visit(tour.loc+1);$('destination').onchange=e=>visit(Number(e.target.value));
 $('replayShot').onclick=()=>swing(4.5);
+function setDusk(on){breeze.target=on?1:0;const b=$('sunBtn');if(b)b.textContent=on?'切到白天':'切到夕陽';}
 $('sunBtn').onclick=()=>{breeze.target=1-breeze.target;$('sunBtn').textContent=breeze.target?'切到白天':'切到夕陽'};
 $('skipFly').onclick=cameraCut;
 $('phone').addEventListener('click',e=>{if(e.target.id==='phoneSun'){$('sunBtn').click();phoneHome()}});
@@ -2827,7 +2852,9 @@ function titleCast(){
  scene.add(group);
  hd.beds=foregroundHD();
  for(const [i,k] of [[-1,5],[1,3]]){
-  const ch=chibi(COMP[k].color,k,{cover:true});ch.index=i;hd.cast.push(ch);group.add(ch.root);
+  /* 封面：左邊梅國卿（深藍西裝、眼鏡）、右邊吳思華老師（白髮、眼鏡，跟園區裡的思華老師一樣） */
+  const who=i<0?{color:'#22324a',opt:{hair:'#3b3d42',glasses:true,suit:'#cfe0f2'},name:'梅國卿',bg:'#22324a'}:{color:'#4f5a7a',opt:{hair:'#d9d6cf',glasses:true},name:'吳思華老師',bg:'#4f5a7a'};
+  const ch=chibi(who.color,k,{cover:true,...who.opt});ch.index=i;hd.cast.push(ch);group.add(ch.root);
   ch.root.scale.setScalar(i>0?.98:1);
  }
 }
