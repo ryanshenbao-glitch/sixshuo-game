@@ -1097,6 +1097,7 @@ function chibi(color,k,opt={}){
   const bang=mesh(new THREE.SphereGeometry(0.5,14,10,0,Math.PI*2,0,Math.PI*0.4),hair,0,0.44,0.38);bang.rotation.x=0.9;head.add(bang);
   [-0.27,0.27].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(0.085,10,8),EYE);e.position.set(x,0.02,0.72);e.scale.set(1,1.5,0.6);head.add(e);
     const b=new THREE.Mesh(new THREE.CircleGeometry(0.12,12),BLUSH);b.position.set(x*1.45,-0.18,0.69);b.rotation.y=x*0.6;head.add(b);});
+  if(opt.suit){/* 西裝：胸口一塊 V 字形的淺藍襯衫 */const v=mesh(new THREE.CylinderGeometry(0.2,0.015,0.46,3),opt.suit,0,1.1,0.41);v.rotation.y=Math.PI;v.scale.z=0.32;g.add(v);}
   if(opt.hat){head.add(mesh(new THREE.CylinderGeometry(0.55,0.75,0.35,16),opt.hat,0,0.72,0),mesh(new THREE.CylinderGeometry(1.05,1.05,0.06,20),opt.hat,0,0.56,0));}
   if(opt.glasses){[-0.27,0.27].forEach(x=>{const r=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.035,6,18),EYE);r.position.set(x,0.03,0.76);head.add(r);});const br=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.03,0.03),EYE);br.position.set(0,0.06,0.79);head.add(br);}
   const sh=new THREE.Mesh(new THREE.CircleGeometry(0.7,20),new THREE.MeshBasicMaterial({color:0x3b2f24,transparent:true,opacity:.16,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=0.03;root.add(sh);
@@ -2827,7 +2828,10 @@ function titleCast(){
  scene.add(group);
  hd.beds=foregroundHD();
  for(const [i,k] of [[-1,5],[1,3]]){
-  const ch=chibi(COMP[k].color,k,{cover:true});ch.index=i;hd.cast.push(ch);group.add(ch.root);
+  /* 封面：左邊梅國卿（深藍西裝、眼鏡）、右邊吳思華老師（白髮、眼鏡，跟園區裡的思華老師一樣） */
+  const who=i<0?{color:'#22324a',opt:{hair:'#3b3d42',glasses:true,suit:'#cfe0f2'},name:'梅國卿',bg:'#22324a'}:{color:'#4f5a7a',opt:{hair:'#d9d6cf',glasses:true},name:'吳思華老師',bg:'#4f5a7a'};
+  const ch=chibi(who.color,k,{cover:true,...who.opt});ch.index=i;hd.cast.push(ch);group.add(ch.root);
+  const nm=label(who.name,who.bg,'#ffffff',0.34,true);nm.position.set(0,3.55,0);ch.root.add(nm);
   ch.root.scale.setScalar(i>0?.98:1);
  }
 }
