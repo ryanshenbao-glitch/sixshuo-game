@@ -68,6 +68,7 @@ button{font-family:var(--f);color:inherit}
 #waitBub.tr{font-size:13px;padding:7px 14px}
 #waitBub,#briefBub{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px;padding:9px 18px}
 #waitBub button,#briefBub button{border:0;border-radius:999px;background:var(--cream);padding:5px 12px;font-weight:700;cursor:pointer}
+#briefBub button.ghost{background:transparent;border:1.5px solid #c9bfa8;color:#7a705c}
 #toast{position:absolute;top:calc(110px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);white-space:normal;text-align:center;padding:9px 18px;font-size:15px;pointer-events:none;animation:drop .35s ease-out}
 @keyframes drop{from{transform:translate(-50%,-10px);opacity:0}}
 #prompt{position:absolute;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font-size:16px;padding:7px 18px 7px 7px;cursor:pointer}
@@ -240,7 +241,7 @@ th{color:var(--ink2);font-weight:400;font-size:13px}
   #hudL .bub b{font-size:18px}
   #phoneBtn,#evBtn,#mapBtn{width:52px;height:52px;border-radius:18px}#evBtn,#mapBtn{margin-top:8px}
   #toast{top:calc(196px + env(safe-area-inset-top,0px))}
-  #waitBub,#briefBub{top:calc(248px + env(safe-area-inset-top,0px));font-size:13px}#briefBub{top:calc(128px + env(safe-area-inset-top,0px));white-space:nowrap}
+  #waitBub,#briefBub{top:calc(248px + env(safe-area-inset-top,0px));font-size:13px}#briefBub{top:calc(128px + env(safe-area-inset-top,0px));white-space:normal;width:max-content;max-width:92vw;text-align:center;justify-content:center;flex-wrap:wrap;border-radius:18px}
   #prompt{bottom:calc(170px + env(safe-area-inset-bottom,0px));font-size:15px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -440,7 +441,7 @@ button{touch-action:manipulation}
     <button id="mapBtn" aria-label="打開全島地圖（M）"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2.5 6 2.5 6-2.5v14.5l-6 2.5-6-2.5-6 2.5z"/><path d="M9 3.5v14.5M15 6v14.5"/></svg>地圖</button>
   </div>
   <div class="bub" id="waitBub" hidden><span id="waitTxt"></span></div>
-  <div class="bub" id="briefBub" hidden><span>說明時間・先逛逛、看規則布告欄</span> <button id="briefGo">開始第 1 回合</button></div>
+  <div class="bub" id="briefBub" hidden><span>說明時間・先逛逛、看規則布告欄</span> <button id="briefGo">我們準備好了</button></div>
   <div class="bub" id="toast" hidden></div>
   <div class="bub" id="prompt" hidden><span class="abtn">E</span><span id="promptTxt"></span></div>
   <div id="banner"><small id="bnTop"></small><b id="bnBig"></b></div>
@@ -1365,8 +1366,7 @@ function joinRoom(code){
   meRef.child('online').onDisconnect().set(false);/* 換房間時也要登記：關掉網頁後這個房間的紀錄才會變離線 */
   roomRef.child('players').on('value',s=>{for(const k in players)delete players[k];Object.assign(players,s.val()||{});onPlayers();});
   roomRef.child('inv').on('value',s=>{invs=s.val()||{};onInvs();});
-  roomRef.child('go').on('value',s=>setGo(s.val()));
-  if(!joinRoom.hooked){joinRoom.hooked=true;db.ref('.info/connected').on('value',s=>{if(s.val()&&meRef){meRef.child('online').onDisconnect().set(false);if(S.co&&S.phase!=='lobby')meRef.update({online:true,seen:firebase.database.ServerValue.TIMESTAMP});}netBadge();});}
+    if(!joinRoom.hooked){joinRoom.hooked=true;db.ref('.info/connected').on('value',s=>{if(s.val()&&meRef){meRef.child('online').onDisconnect().set(false);if(S.co&&S.phase!=='lobby')meRef.update({online:true,seen:firebase.database.ServerValue.TIMESTAMP});}netBadge();});}
 }
 /* 心跳：在園區裡每 20 秒更新一次「最後出現時間」；超過 60 秒沒更新就當作已離開（處理網頁關掉但沒被標成離線的情況） */
 const fresh=p=>!!p.seen&&(Date.now()+tOff)-p.seen<60000;
@@ -2121,14 +2121,37 @@ async function talkBeacon(n){const others=ZONES.filter(z=>z.id!==n.zone);
 const myRisk=()=>ROUNDS[S.round].data[S.co];
 function taskHint(){const rd=ROUNDS[S.round];return rd.type==='risk'?'去廣場找頭上有「!」的說守護者，選一個說。':rd.type==='coop'?'走到其他公司家門口，邀請一家合作。':'回你自己的公司門口，跟兩位方案顧問談投資。';}
 /* 開場說明時間：進園區後先自由逛、看規則布告欄；任何一組按「開始第 1 回合」，同房間所有組一起開始 */
-function setGo(v){S.go=v;if(v&&S.goRes){const r=S.goRes;S.goRes=null;if(D)closeDlg(-1);if(cardRes)closeCard(null);r();}}
-async function briefGate(){if(S.go)return;S.phase='brief';hud();refreshWorld();$('briefBub').hidden=false;
-  toast('說明時間：可以先到處逛、看規則布告欄。準備好了按上方「開始第 1 回合」，同房間的組會一起開始。',6000);
-  await new Promise(r=>S.goRes=r);$('briefBub').hidden=true;}
+/* 開場說明時間：每組自己按「我們準備好了」；同房間「還在第 1 回合前」的組都按了才一起開始。
+   有人一直沒按：第一組按下後 BRIEF_S 秒自動開始（畫面上有倒數）。按錯可以取消。 */
+const BRIEF_S=90;
+const briefPeers=()=>humans().filter(([,p])=>(p.round??0)===0&&!(p.picks&&p.picks[0]));
+function briefState(){
+  if(!roomRef)return {go:!!S.briefReady,peers:[],readyN:S.briefReady?1:0,total:1,left:null};
+  const peers=briefPeers();const rd=peers.filter(([,p])=>p.brief);
+  const times=rd.map(([,p])=>p.briefAt||0).filter(Boolean);if(S.briefReady&&S.briefAt)times.push(S.briefAt);
+  const left=times.length?Math.max(0,Math.ceil((Math.min(...times)+BRIEF_S*1000-(Date.now()+tOff))/1000)):null;
+  const readyN=rd.length+(S.briefReady?1:0),total=peers.length+1;
+  return {go:readyN===total||(left!==null&&left<=0),peers,readyN,total,left};}
+function briefDraw(st){const b=$('briefBub');const t=b.querySelector('span'),g=$('briefGo');
+  if(!S.briefReady){t.textContent=st.total>1?`說明時間・先逛逛、看規則布告欄（已準備 ${st.readyN}/${st.total} 組）`:'說明時間・先逛逛、看規則布告欄';g.textContent='我們準備好了';g.classList.remove('ghost');}
+  else{t.textContent=`已準備 ${st.readyN}/${st.total} 組・等其他組`+(st.left!==null?`（${st.left} 秒後自動開始）`:'');g.textContent='取消';g.classList.add('ghost');}}
+function setBrief(on){if(S.phase!=='brief')return;S.briefReady=on?1:0;S.briefAt=on?Date.now()+tOff:0;
+  push({brief:on?1:0,briefAt:on&&window.firebase?firebase.database.ServerValue.TIMESTAMP:null});
+  if(on&&roomRef)toast('好！等同房間其他組也按「我們準備好了」，就一起開始。',4000);briefDraw(briefState());}
+async function briefGate(){S.phase='brief';S.briefReady=0;S.briefAt=0;if(meRef)push({brief:0,briefAt:null});hud();refreshWorld();$('briefBub').hidden=false;
+  toast(roomRef?'說明時間：先到處逛、看規則布告欄。準備好了按上方「我們準備好了」，同房間每一組都按了就一起開始。':'說明時間：先到處逛、看規則布告欄。準備好了按上方「我們準備好了」。',7000);
+  let st;while(true){st=briefState();briefDraw(st);if(st.go)break;await sleep(400);}
+  $('briefBub').hidden=true;
+  if(!S.briefReady){if(D)closeDlg(-1);if(cardRes)closeCard(null);}/* 只有時間到、自己還沒按的組才會被關掉視窗 */
+  if(roomRef&&st.total>1){const el=$('gate');el.hidden=false;lookHint();$('gateTitle').textContent='說明時間結束';$('gateSub').textContent='第 1 回合即將開始';$('gateList').innerHTML='';$('gateFoot').textContent='';$('gateNum').classList.remove('low');
+    for(const n of [3,2,1]){$('gateNum').textContent=n;$('gateNum').classList.remove('pop');void $('gateNum').offsetWidth;$('gateNum').classList.add('pop');await sleep(800);}
+    el.hidden=true;lookHint();}
+  push({brief:null,briefAt:null});}
 async function askStart(){if(S.phase!=='brief'||uiBusy||overlayOpen())return;
-  const i=await dialog('主持人 阿綠',HOSTC,roomRef?'大家都準備好了嗎？按下後，房間裡所有組會一起開始第 1 回合。':'準備好了嗎？按下後就開始第 1 回合。',['開始第 1 回合','再等一下']);
-  if(i===0&&S.phase==='brief'){if(roomRef)roomRef.child('go').set(Date.now()).catch(()=>setGo(1));else setGo(1);}}
-$('briefGo').addEventListener('click',e=>{e.stopPropagation();askStart();});
+  if(S.briefReady){const i=await dialog('主持人 阿綠',HOSTC,'你們已經按了準備好，正在等其他組。要取消嗎？',['繼續等','取消準備']);if(i===1)setBrief(false);return;}
+  const i=await dialog('主持人 阿綠',HOSTC,roomRef?'準備好了嗎？按下後會等同房間其他組也準備好，再一起開始第 1 回合。':'準備好了嗎？按下後就開始第 1 回合。',['我們準備好了','再逛一下']);
+  if(i===0)setBrief(true);}
+$('briefGo').addEventListener('click',e=>{e.stopPropagation();setBrief(!S.briefReady);});
 async function beginRound(){
   if(S.round===0)await briefGate();
   const r=S.round,rd=ROUNDS[r];S.phase='intro';S.cur={ch:[]};S.removed=[];S.inviting=null;S.skipWait=false;
