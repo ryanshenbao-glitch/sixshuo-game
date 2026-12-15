@@ -64,6 +64,8 @@ button{font-family:var(--f);color:inherit}
 #dots i.done{background:var(--c)}
 #dots i.cur{background:var(--c);transform:scale(1.45);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c)}
 #dots span{font-size:13px;margin-left:4px}
+#waitBub{max-width:min(420px,60vw)}
+#waitBub.tr{font-size:13px;padding:7px 14px}
 #waitBub,#briefBub{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font-size:14px;padding:9px 18px}
 #waitBub button,#briefBub button{border:0;border-radius:999px;background:var(--cream);padding:5px 12px;font-weight:700;cursor:pointer}
 #toast{position:absolute;top:calc(110px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);white-space:normal;text-align:center;padding:9px 18px;font-size:15px;pointer-events:none;animation:drop .35s ease-out}
@@ -2154,6 +2156,14 @@ function eventCard(){const rd=ROUNDS[S.round],me=coOf(S.co);
   return card({top:`第 ${S.round+1} 回合・${TYPENAME[rd.type]}・${rd.eraName}`,title:rd.title},rCol(rd),`<p>${rd.event}</p>${ctx}<div class="note task">${task}</div>`,[['出發','go']]);}
 
 /* 等待泡泡放在「本輪任務」下方，不擋住它（任務列高度隨螢幕寬度和字數變） */
+/* 等待提示放在右上角：回合進度條右邊、房間標籤左邊；放不下就放到右上角按鈕下面 */
+function placeWait(){const w=$('waitBub');if(w.hidden)return;const z=w.currentCSSZoom||1;
+  w.style.left='auto';w.style.transform='none';w.style.whiteSpace='nowrap';w.classList.add('tr');
+  const nb=$('netBub').getBoundingClientRect(),dr=$('dots').getBoundingClientRect(),hr=$('hudR').getBoundingClientRect(),ww=w.getBoundingClientRect().width;
+  const roomLeft=Math.min(nb.left,hr.left);
+  if(innerWidth>640&&roomLeft-12-ww>dr.right+12){w.style.right=(innerWidth-roomLeft+12)/z+'px';w.style.top=(dr.top+(dr.height-w.getBoundingClientRect().height)/2)/z+'px';}
+  else{w.classList.remove('tr');w.style.whiteSpace='normal';w.style.right=(innerWidth-hr.right)/z+'px';w.style.top=(hr.bottom+8)/z+'px';}}
+addEventListener('resize',placeWait);
 function underSit(el){const s=$('sitBar');if(s.hidden){el.style.top='';return;}const z=el.currentCSSZoom||1;el.style.top=(s.getBoundingClientRect().bottom+8)/z+'px';}
 async function talkHost(){
   const rd=ROUNDS[S.round];
@@ -2270,7 +2280,7 @@ function checkWait(){
   const pend=pendingHumans(),now=Date.now()+tOff,started=pend.filter(([,p])=>p.round===S.round&&p.dlR===S.round&&p.dl);
   const allStarted=started.length===pend.length,lastDl=Math.max(0,...started.map(([,p])=>p.dl));
   const left=allStarted?Math.ceil((lastDl+8000-now)/1000):Math.ceil((S.waitT0+300000-Date.now())/1000);
-  if(pend.length&&left>0&&!S.skipWait){$('waitBub').hidden=false;underSit($('waitBub'));$('waitTxt').textContent=`等 ${pend.length} 組選完（${pend.map(([,p])=>(p.nick||'?')+((p.round??-1)<S.round||p.dlR!==S.round?'・還沒開始作答':'')).join('、')}）${allStarted?`・最多 ${left} 秒`:''}`;return;}
+  if(pend.length&&left>0&&!S.skipWait){$('waitBub').hidden=false;$('waitTxt').textContent=`等 ${pend.length} 組選完（${pend.map(([,p])=>(p.nick||'?')+((p.round??-1)<S.round||p.dlR!==S.round?'・還沒開始作答':'')).join('、')}）${allStarted?`・最多 ${left} 秒`:''}`;placeWait();return;}
   $('waitBub').hidden=true;if(uiBusy||overlayOpen())return;reveal();
 }
 
