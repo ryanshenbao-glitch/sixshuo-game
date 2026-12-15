@@ -446,14 +446,14 @@ button{touch-action:manipulation}
   <div id="banner"><small id="bnTop"></small><b id="bnBig"></b></div>
   <div class="bub" id="keys" hidden><kbd>WASD</kbd> 移動 <kbd>Shift</kbd> 跑步 <kbd>空白</kbd> 跳躍 <kbd>E</kbd> 互動 <kbd>V</kbd> 視角 <kbd>Esc</kbd> 釋放滑鼠</div>
   <div id="choices" hidden></div>
-  <div id="dside" hidden></div><div id="dlg" hidden role="dialog" aria-live="polite"><div id="dlgName"></div><button id="dlgSkip" hidden>略過</button><div id="dlgText"></div><div id="dlgCaret" hidden></div></div>
+  <div id="dside" hidden></div><div id="dlg" hidden role="dialog" aria-live="polite"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgCaret" hidden></div></div>
   <div id="joy" hidden><div id="knob"></div></div>
   <button id="aBtn" hidden aria-label="對話">E</button>
   <button id="jBtn" class="tb" hidden aria-label="跳">跳</button>
   <button id="vBtn" class="tb" hidden aria-label="切換視角">視角</button>
   <div class="bub" id="lookHint" hidden>點一下畫面，用滑鼠轉視角</div>
 </div>
-<div id="film" hidden><div class="film-box"><div class="film-stage"><canvas id="filmC" width="1920" height="1080"></canvas><div id="filmStart"><p>看完規則、準備好了，就按下面的按鈕開始播放</p><button class="btn" id="filmPlay">▶ 開始播放</button><small>不想看可以按右下角「略過影片」，之後找主持人可以重播</small></div></div><div class="film-bar"><span id="filmLabel"></span><div class="film-prog"><i id="filmProg"></i></div><button class="btn ghost" id="filmPause">暫停</button><button class="btn ghost" id="filmSpeed">2 倍速</button><button class="btn" id="filmSkip">略過影片</button></div></div></div>
+<div id="film" hidden><div class="film-box"><div class="film-stage"><canvas id="filmC" width="1920" height="1080"></canvas><div id="filmStart"><p>看完規則、準備好了，就按下面的按鈕開始播放</p><button class="btn" id="filmPlay">▶ 開始播放</button><small>看完之後想再看一次，可以找主持人重播</small></div></div><div class="film-bar"><span id="filmLabel"></span><div class="film-prog"><i id="filmProg"></i></div><button class="btn ghost" id="filmPause">暫停</button><button class="btn ghost" id="filmSpeed">2 倍速</button></div></div></div>
 <div id="fade" hidden></div>
 <div id="gate" hidden><div class="gbox"><div id="gateTitle"></div><div id="gateSub"></div><div id="gateNum">60</div><div id="gateList"></div><div id="gateFoot"></div></div></div>
 <div class="ovl" id="mapWrap" hidden><div class="card" id="mapCard" role="dialog" aria-modal="true" aria-label="全島地圖"><button id="mapX" aria-label="關閉地圖">✕</button><h3>全島地圖</h3><canvas id="mapCv"></canvas><div class="hint">點區域名稱可以直接傳送・按 M 或 Esc 關閉</div></div></div>
@@ -1196,7 +1196,7 @@ function lookHint(){const el=$('lookHint');if(el)el.hidden=isTouch||locked||S.ph
 function look(dx,dy){CAM.yaw-=dx*0.0026;if(CAM.fp)CAM.fpPitch=Math.max(-1.3,Math.min(1.3,CAM.fpPitch-dy*0.0022));else CAM.pitch=Math.max(0.04,Math.min(1.25,CAM.pitch+dy*0.0022));}
 function toggleView(){CAM.fp=!CAM.fp;if(meCh)meCh.root.visible=!CAM.fp;if(CAM.fp)CAM.fpPitch=-0.05;toast(CAM.fp?'第一人稱視角（V 切回第三人稱）':'第三人稱視角（V 切到第一人稱）',1600);}
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;K[e.code]=true;
-  if(film){if(e.code==='Escape'){endFilm();}if(e.code==='KeyP'||e.code==='Space'){e.preventDefault();filmPause();}return;}
+  if(film){if(e.code==='KeyP'||e.code==='Space'){e.preventDefault();filmPause();}return;}
   if(S.phase==='roam'&&['Tab','KeyR','KeyC','KeyM'].includes(e.code))return;
   if((e.code==='Tab'||(e.code==='KeyR'&&!e.repeat))&&$('mapWrap').hidden){if(S.phase==='lobby'||dlgActive()||!$('cardWrap').hidden)return;e.preventDefault();togglePhone();return;}
   if(e.code==='KeyC'&&!e.repeat&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')){if(S.phase!=='lobby'&&$('cardWrap').hidden){e.preventDefault();showEventCard();return;}}
@@ -1318,7 +1318,7 @@ const dlgActive=()=>!!D;
 function dialog(name,color,text,opts,o={}){
   return new Promise(res=>{uiBusy++;unlockMouse();lookHint();document.body.classList.add('talk');D={res,text,opts,i:0,done:false,timer:null};
     $('dlgName').textContent=name;$('dlg').style.setProperty('--nc',color||'#f8d454');$('dlg').hidden=false;$('dlgCaret').hidden=true;$('choices').hidden=true;
-    $('dlgSkip').hidden=!o.skip;D.skip=o.skip;const sd=$('dside');if(o.side){sd.innerHTML=o.side;sd.style.setProperty('--sc',o.sideColor||color||HOSTC);sd.hidden=false;}else sd.hidden=true;$('dlgText').textContent='';
+    D.skip=false;const sd=$('dside');if(o.side){sd.innerHTML=o.side;sd.style.setProperty('--sc',o.sideColor||color||HOSTC);sd.hidden=false;}else sd.hidden=true;$('dlgText').textContent='';
     const tick=()=>{if(!D)return;D.i=Math.min(text.length,D.i+1);$('dlgText').textContent=text.slice(0,D.i);if(D.i%2===0&&text[D.i-1]&&text[D.i-1].trim())blip(380+Math.random()*320,0.045,0.025);
       if(D.i>=text.length){finishType();return;}D.timer=setTimeout(tick,/[，。？！：]/.test(text[D.i-1])?110:26);};
     tick();});
@@ -1329,9 +1329,9 @@ function finishType(){if(!D)return;clearTimeout(D.timer);D.i=D.text.length;$('dl
   else $('dlgCaret').hidden=false;}
 function closeDlg(v){if(!D)return;const r=D.res;clearTimeout(D.timer);D=null;document.body.classList.remove('talk');$('dlg').hidden=true;$('dside').hidden=true;$('choices').hidden=true;uiBusy=Math.max(0,uiBusy-1);r(v);setTimeout(lookHint,0);}
 function dlgAdvance(){if(!D)return;if(!D.done){finishType();return;}if(!(D.opts&&D.opts.length))closeDlg(0);}
-$('dlg').addEventListener('click',e=>{if(e.target.id==='dlgSkip'){closeDlg('skip');return;}dlgAdvance();});
+$('dlg').addEventListener('click',()=>dlgAdvance());
 $('choices').addEventListener('click',e=>{const b=e.target.closest('.ch');if(!b||b.disabled)return;blip(660,0.06,0.04);closeDlg(+b.dataset.i);});
-async function talk(name,color,lines){for(const l of lines){const v=await dialog(name,color,l,null,{skip:lines.length>2});if(v==='skip')break;}}
+async function talk(name,color,lines){for(const l of lines){const v=await dialog(name,color,l,null,{});if(v==='skip')break;}}
 
 let cardRes=null;
 const overlayOpen=()=>!$('cardWrap').hidden||!$('phone').hidden||!$('mapWrap').hidden||!$('gate').hidden;
@@ -1563,7 +1563,7 @@ function drawFilm(t){
     x.fillStyle='#fff';x.font='700 34px '+NF;x.fillText(rd.type==='coop'?'找到你的夥伴':rd.type==='invest'?'押上你的資本':'選擇你的說',640,482);x.globalAlpha=1;}
   x.fillStyle='#000';x.fillRect(0,0,1280,78);x.fillRect(0,642,1280,78);
   x.textAlign='left';x.fillStyle='#7d8693';x.font='700 20px '+NF;x.fillText((rd.type==='coop'?'合作':rd.type==='invest'?'投資':'風險')+'快訊 · 第 '+(film.i+1)+' 回合',32,40);
-  x.textAlign='right';x.fillText('Esc 略過 · 空白鍵暫停',1248,682);
+  x.textAlign='right';x.fillText('空白鍵暫停',1248,682);
   $('filmProg').style.width=Math.min(100,t/film.dur*100)+'%';
   if(t>=film.dur)endFilm();
 }
@@ -1985,7 +1985,7 @@ function draw(){
   const vg=x.createRadialGradient(640,360,260,640,360,780);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.75)');x.fillStyle=vg;x.fillRect(0,0,1280,720);
   x.fillStyle='#000';x.fillRect(0,0,1280,70);x.fillRect(0,650,1280,70);
   x.textAlign='left';x.textBaseline='middle';x.fillStyle='#5d6674';x.font='700 18px '+NF;x.fillText((cur.intro==='合作回合'?'合作':cur.intro==='永續投資回合'?'投資':'風險')+'快訊 · 第 '+cur.n+' 回合',30,36);
-  x.textAlign='right';x.fillText('Esc 略過 · 空白鍵暫停',1250,682);
+  x.textAlign='right';x.fillText('空白鍵暫停',1250,682);
 }
 return {
   has:i=>i>=0&&i<ROUNDS.length,
@@ -2033,7 +2033,7 @@ addEventListener('pointerdown',bgmSync);addEventListener('keydown',bgmSync);docu
 function endFilm(){if(!film)return;const f=film;if(f.custom){f.custom.pause(false);f.custom.stop();}film=null;bgmSync();$('film').hidden=true;uiBusy=Math.max(0,uiBusy-1);canvas.focus({preventScroll:true});lookHint();if(f.then)f.then();}
 function filmBegin(){if(!film||!film.waitStart)return;film.waitStart=false;$('filmStart').hidden=true;film.paused=false;film.prev=performance.now();if(film.custom)film.custom.pause(false);else boom(true);$('filmPause').textContent='暫停';}
 function filmPause(){if(!film)return;if(film.waitStart){filmBegin();return;}film.paused=!film.paused;if(film.custom)film.custom.pause(film.paused);$('filmPause').textContent=film.paused?'繼續':'暫停';}
-$('filmSkip').addEventListener('click',endFilm);
+
 $('filmPause').addEventListener('click',filmPause);$('filmPlay').addEventListener('click',filmBegin);
 $('filmSpeed').addEventListener('click',()=>{if(!film)return;film.speed=film.speed===1?2:1;$('filmSpeed').textContent=film.speed===1?'2 倍速':'1 倍速';});
 
