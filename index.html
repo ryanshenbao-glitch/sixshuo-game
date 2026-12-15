@@ -2831,7 +2831,6 @@ function titleCast(){
   /* 封面：左邊梅國卿（深藍西裝、眼鏡）、右邊吳思華老師（白髮、眼鏡，跟園區裡的思華老師一樣） */
   const who=i<0?{color:'#22324a',opt:{hair:'#3b3d42',glasses:true,suit:'#cfe0f2'},name:'梅國卿',bg:'#22324a'}:{color:'#4f5a7a',opt:{hair:'#d9d6cf',glasses:true},name:'吳思華老師',bg:'#4f5a7a'};
   const ch=chibi(who.color,k,{cover:true,...who.opt});ch.index=i;hd.cast.push(ch);group.add(ch.root);
-  const nm=label(who.name,who.bg,'#ffffff',0.34,true);nm.position.set(0,3.55,0);ch.root.add(nm);
   ch.root.scale.setScalar(i>0?.98:1);
  }
 }
