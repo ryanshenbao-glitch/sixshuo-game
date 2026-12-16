@@ -2468,11 +2468,12 @@ function awardScene(st){awardOff();return new Promise(done=>{const T=THREE,g=new
     // 老師走上台前
     const pp=prof.root.position;
     if(e<3.6){const k=Math.min(1,e/3.4),kk=k*k*(3-2*k);pp.x=-7+(PROF_TO.x+7)*kk;pp.z=3.4+(PROF_TO.z-3.4)*kk;prof.root.rotation.y=Math.atan2(PROF_TO.x+7,PROF_TO.z-3.4);animChar(prof,dt,k<1,t);}
-    else{prof.root.rotation.y+=(Math.atan2(-pp.x,-pp.z+2.6)-prof.root.rotation.y)*Math.min(1,dt*5);/* 側身朝向觀眾，手上的書和獎盃都看得到 */
+    else{prof.root.rotation.y+=((stage>=2?0.25:Math.atan2(-pp.x,-pp.z+2.6))-prof.root.rotation.y)*Math.min(1,dt*(stage>=2?3:5));/* 頒完獎轉身面向前面 */
+      if(stage>=2){const c=Math.sin(t*12)*0.3;prof.arms[0].rotation.x=-1.1;prof.arms[1].rotation.x=-1.1;prof.arms[0].rotation.z=-0.45-c;prof.arms[1].rotation.z=0.45+c;}/* 側身朝向觀眾，手上的書和獎盃都看得到 */
       if(!books[0].userData.from)books.forEach(b=>{b.position.y+=(1.6-b.position.y)*Math.min(1,dt*4);b.position.z+=(0.75-b.position.z)*Math.min(1,dt*4);b.rotation.y+=(-prof.root.rotation.y-b.rotation.y)*Math.min(1,dt*4);b.scale.setScalar(b.scale.x+(1.15-b.scale.x)*Math.min(1,dt*4));/* 封面轉向鏡頭 */});
       if(stage===0)cups.forEach(c=>{c.position.y+=(1.75-c.position.y)*Math.min(1,dt*4);});animChar(prof,dt,false,t);
-      if(e<handT+flyT)prof.arms[1].rotation.x+=(-1.4-prof.arms[1].rotation.x)*Math.min(1,dt*6);else prof.arms[1].rotation.x*=0.9;
-      if(e>handT&&e<bookT+flyT)prof.arms[0].rotation.x+=(-1.4-prof.arms[0].rotation.x)*Math.min(1,dt*6);else if(e>=bookT+flyT)prof.arms[0].rotation.x*=0.9;}
+      if(e<handT+flyT)prof.arms[1].rotation.x+=(-1.4-prof.arms[1].rotation.x)*Math.min(1,dt*6);else if(stage<2)prof.arms[1].rotation.x*=0.9;
+      if(e>handT&&e<bookT+flyT)prof.arms[0].rotation.x+=(-1.4-prof.arms[0].rotation.x)*Math.min(1,dt*6);else if(e>=bookT+flyT&&stage<2)prof.arms[0].rotation.x*=0.9;}
     pp.y+=((Math.hypot(pp.x,pp.z)<3.5?0.33:0)-pp.y)*Math.min(1,dt*10);
     // 獎盃飛到冠軍手上
     if(e>=handT&&stage===0){stage=1;cups.forEach((c,i)=>{const w=new T.Vector3();c.getWorldPosition(w);g.worldToLocal(w);prof.root.remove(c);g.add(c);c.position.copy(w);c.userData.from=w.clone();c.userData.s0=c.scale.x;});}
