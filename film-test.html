@@ -732,7 +732,7 @@ function rng(seed){let a=hashStr(String(seed));return()=>{a=a+0x6D2B79F5|0;let t
 const coOf=id=>COMP[CI[id]];
 
 /* ───────── 狀態 ───────── */
-const S={phase:'lobby',co:null,nick:'',cap:6,sc:0,round:0,picks:{},advUsed:false,room:'',
+const S={phase:'lobby',co:null,nick:'',cap:6,sc:0,round:0,picks:{},advUsed:false,loan:false,room:'',
   removed:[],cur:null,bots:{},botPick:{},botsDone:-1,waitT0:0,skipWait:false,inviting:null,handledInv:{},mute:lsGet('six-mute')==='1'};
 let uiBusy=0;
 
@@ -1464,15 +1464,15 @@ async function onLobby(v){
   if(v==='newroom'){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let k=0;k<5;k++){code='S'+Array.from({length:3},()=>A[Math.floor(Math.random()*A.length)]).join('');const s=await db.ref('rooms/'+code+'/players').get();if(!s.exists())break;}joinRoom(code);renderLobby();return;}
   if(v==='rejoin'&&LAST_ROOM){joinRoom(LAST_ROOM);renderLobby();return;}
   if(v==='join'){const code=($('roomIn').value||'').trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(code)){toast('房號是 4 個英文或數字。');renderLobby();return;}joinRoom(code);renderLobby();return;}
-  if(v==='resume'){const m=players[uid];S.co=m.co;S.nick=m.nick||S.nick;S.cap=m.cap??6;S.sc=m.sc||0;S.round=m.round||0;S.advUsed=!!m.advUsed;S.picks={};if(m.picks)Object.keys(m.picks).forEach(k=>{if(m.picks[k])S.picks[k]=m.picks[k];});
+  if(v==='resume'){const m=players[uid];S.co=m.co;S.nick=m.nick||S.nick;S.cap=m.cap??6;S.sc=m.sc||0;S.round=m.round||0;S.advUsed=!!m.advUsed;S.loan=!!m.loan;S.picks={};if(m.picks)Object.keys(m.picks).forEach(k=>{if(m.picks[k])S.picks[k]=m.picks[k];});
     startGame(true);return;}
   if(v==='start'){if(!pickedCo){renderLobby();return;}if(humanOf(pickedCo)){toast('這家公司剛被別組選走了。');renderLobby();return;}
-    if(!S.nick){S.nick=coOf(pickedCo).short+'組';}S.co=pickedCo;S.cap=6;S.sc=0;S.round=0;S.picks={};S.advUsed=false;if(/[?&]award\b/.test(location.search))S.round=ROUNDS.length;/* 網址加 ?award 直接看頒獎典禮（測試用） */startGame(false);return;}
+    if(!S.nick){S.nick=coOf(pickedCo).short+'組';}S.co=pickedCo;S.cap=6;S.sc=0;S.round=0;S.picks={};S.advUsed=false;S.loan=false;if(/[?&]award\b/.test(location.search))S.round=ROUNDS.length;/* 網址加 ?award 直接看頒獎典禮（測試用） */startGame(false);return;}
   renderLobby();
 }
 function startGame(resumed){swing(2.8);document.body.classList.add('inGame');
   S.phase='intro';
-  if(meRef)meRef.set(JSON.parse(JSON.stringify({nick:S.nick,co:S.co,round:S.round,cap:S.cap,sc:S.sc,advUsed:S.advUsed,online:true,seen:Date.now()+tOff,x:0,z:11,ry:Math.PI,picks:resumed?S.picks:null})));
+  if(meRef)meRef.set(JSON.parse(JSON.stringify({nick:S.nick,co:S.co,round:S.round,cap:S.cap,sc:S.sc,advUsed:S.advUsed,loan:S.loan,online:true,seen:Date.now()+tOff,x:0,z:11,ry:Math.PI,picks:resumed?S.picks:null})));
   makeMe();P.x=0;P.z=11;P.ry=Math.PI;
   const i=CI[S.co];$('meIc').style.background=COMP[i].color;$('meIc').innerHTML=emblem(COMP[i].id);$('meName').textContent=`${COMP[i].name}・${S.nick}`;
   ['hudL','dots','hudR'].forEach(id=>$(id).hidden=false);hud();
@@ -2063,7 +2063,7 @@ const ROUND_SEC=[90,180,90,90,90,90,180,90];
 const fmtSec=s=>s>=60?`${Math.floor(s/60)} 分${s%60?' '+(s%60)+' 秒':'鐘'}`:`${s} 秒`;
 function roundRules(rd){
   if(rd.type==='coop')return ['走到其他公司門口邀請一家合作；真人組別要對方答應才成立。','雙方各投入 1～6 資本，鎖定後公布等級：S ×1.6、A ×1.5、B ×1.25、C ×1.0。','S、A 級各得 1 策略分；雙方拿回本金，再平分額外綜效。時間到還沒配對，就算這回合不合作。'];
-  if(rd.type==='invest')return ['回到自己公司門口，兩位方案顧問各有一個方案（5 或 8 資本）。','買下一個方案後，判斷它屬於九說的哪一說：答對得 1 或 2 分。','答錯不得分，退回 2 或 4 資本；也可以保留資本不投資。時間到還沒決定，就算不投資。'];
+  if(rd.type==='invest')return ['回到自己公司門口，兩位方案顧問各有一個方案（5 或 8 資本）。','買下一個方案後，判斷它屬於九說的哪一說：答對得 1 或 2 分。','答錯不得分，退回 2 或 4 資本；也可以保留資本不投資。時間到還沒決定，就算不投資。','資本不夠時可以貸款：用 1 策略分換 10 資本，全場限 1 次（第 5 或第 8 回合擇一）。'];
   return ['聽完事件，到廣場找五位說的守護者，選一個最適合你公司處境的說。','答中主持人答案得 1 策略分，資本不變；每回合只能選一次。','時間到還沒選，這回合就不得分。'];
 }
 function rulesHTML(){const r=Math.min(S.round,ROUNDS.length-1),rd=ROUNDS[r];
@@ -2191,11 +2191,18 @@ async function beginRound(){
       const g=rd.grades[pairKey(S.co,others[j].id)];await dialog('主持人 阿綠',HOSTC,`小聲說：你和${others[j].name}這回合是 ${g} 級。別告訴別人喔。`);}}
   FX.focus=null;S.phase='act';S.deadline=Date.now()+ROUND_SEC[r]*1000;push({dl:Date.now()+tOff+ROUND_SEC[r]*1000,dlR:r});refreshWorld();toast(taskHint()+` 限時 ${fmtSec(ROUND_SEC[r])}，右上角有倒數。`,4600);
 }
+/* 貸款：第 5、8 回合（永續投資）資本不夠時，可用 1 策略分換 10 資本；全場限 1 次 */
+const LOAN_CAP=10;
+const canLoan=()=>{const rd=ROUNDS[S.round];return !!rd&&rd.type==='invest'&&S.phase==='act'&&!S.loan&&S.sc>=1&&S.cap<8;};
+async function askLoan(){if(!canLoan()){await dialog('主持人 阿綠',HOSTC,S.loan?'你們已經貸過款了，全場只能貸 1 次。':S.sc<1?'貸款要用 1 策略分來換，你們現在還沒有策略分。':'你們的資本還夠買方案，不需要貸款。');return false;}
+  const j=await dialog('主持人 阿綠',HOSTC,`要貸款嗎？用 1 策略分換 ${LOAN_CAP} 資本。\n貸款後：策略分 ${S.sc} → ${S.sc-1}，資本 ${S.cap} → ${S.cap+LOAN_CAP}。\n全場只能貸 1 次，第 5 回合用了，第 8 回合就不能再用。`,[`用 1 策略分換 ${LOAN_CAP} 資本`,'先不要']);
+  if(j!==0||!canLoan())return false;
+  S.sc-=1;S.cap+=LOAN_CAP;S.loan=true;push({sc:S.sc,cap:S.cap,loan:true});hud();blip(660,0.12,0.05,'sine');toast(`貸款成功：資本 +${LOAN_CAP}、策略分 −1。現在去找方案顧問吧！`,4000);return true;}
 function useAdv(){S.advUsed=true;push({advUsed:true});}
 function eventCard(){const rd=ROUNDS[S.round],me=coOf(S.co);
   let ctx='';{const st=sitOf(S.co,S.round)||(rd.type==='risk'&&rd.data[S.co].ctx)||'';if(st)ctx=`<div class="note"><b>你的處境：</b>${st}</div>`;}if(rd.hand)ctx+=`<div class="note"><b>你的手卡：</b>${rd.hand[S.co]}</div>`;
   const task=rd.type==='coop'?`這回合是<b>合作回合</b>。走到其他公司門口邀請一家配對，雙方各投入 1～6 資本。鎖定後才公布等級：S、A 級各得 1 策略分；雙方拿回本金，再各拿配對綜效。也可以找主持人說這回合不合作。`
-    :rd.type==='invest'?`這回合是<b>永續投資</b>。回你公司門口，兩位方案顧問各拿一張方案卡（5 或 8 資本）。付費買一張，再判斷它屬於九說的哪一說：答對 5 資本方案得 1 分、8 資本方案得 2 分；答錯不得分，退回 2 或 4 資本。也可以保留資本不投資。你目前有 <b>${S.cap}</b> 資本。`
+    :rd.type==='invest'?`這回合是<b>永續投資</b>。回你公司門口，兩位方案顧問各拿一張方案卡（5 或 8 資本）。付費買一張，再判斷它屬於九說的哪一說：答對 5 資本方案得 1 分、8 資本方案得 2 分；答錯不得分，退回 2 或 4 資本。也可以保留資本不投資。你目前有 <b>${S.cap}</b> 資本。${S.loan?'':'資本不夠的話，可以用 <b>1 策略分換 10 資本</b>（全場限 1 次，第 5 或第 8 回合擇一）。'}`
     :`這回合是<b>事件＋說</b>。廣場上五位守護者，各舉著${me.name}在這回合可以用的一說。走過去聽聽他們的做法，選一個。答中主持人答案得 1 策略分，<b>每回合只能選一次</b>。`;
   return card({top:`第 ${S.round+1} 回合・${TYPENAME[rd.type]}・${rd.eraName}`,title:rd.title},rCol(rd),`<p>${rd.event}</p>${ctx}<div class="note task">${task}</div>`,[['出發','go']]);}
 
@@ -2211,11 +2218,12 @@ addEventListener('resize',placeWait);
 function underSit(el){const s=$('sitBar');if(s.hidden){el.style.top='';return;}const z=el.currentCSSZoom||1;el.style.top=(s.getBoundingClientRect().bottom+8)/z+'px';}
 async function talkHost(){
   const rd=ROUNDS[S.round];
-  if(S.phase==='act'){const opts=['重看事件卡','重播前導影片'];if(rd.type==='coop')opts.push('這回合不合作');if(rd.type==='invest')opts.push('這回合不投資');opts.push('沒事了');
+  if(S.phase==='act'){const opts=['重看事件卡','重播前導影片'];if(rd.type==='coop')opts.push('這回合不合作');if(rd.type==='invest'){if(canLoan())opts.push(`貸款（1 策略分換 ${LOAN_CAP} 資本）`);opts.push('這回合不投資');}opts.push('沒事了');
     const i=await dialog('主持人 阿綠',HOSTC,taskHint(),opts);
     if(opts[i]==='重看事件卡')await eventCard();
     if(opts[i]==='重播前導影片')await playFilm(S.round);
     if(opts[i]==='這回合不合作'){const j=await dialog('主持人 阿綠',HOSTC,'確定這回合不找夥伴嗎？資本和分數都維持原狀。',['確定不合作','再想想']);if(j===0)submit({kind:'coop',partner:null});}
+    if(opts[i]&&opts[i].startsWith('貸款'))await askLoan();
     if(opts[i]==='這回合不投資'){const j=await dialog('主持人 阿綠',HOSTC,'確定這回合保留資本、不投資嗎？會得 0 分。',['確定不投資','再想想']);if(j===0)submit({kind:'invest',plan:-1});}
     return;}
   if(S.phase==='brief'){await askStart();return;}
@@ -2273,8 +2281,10 @@ async function talkAdvisor(n){
   const rd=ROUNDS[S.round];if(rd.type!=='invest')return;const p=rd.plans[S.co][n.pk];
   if(S.phase!=='act'){await dialog('方案顧問','#ee8a6c',S.picks[S.round]&&S.picks[S.round].plan===n.pk?'你買了我的方案，等亮牌吧！':'這回合你已經決定好了。');return;}
   const can=S.cap>=p.cost;const ev=`<small>第 ${S.round+1} 回合・永續投資・事件</small><h3>${esc(rd.title)}</h3><p>${esc(rd.event||'')}</p>`;
-  const i=await dialog(`方案${'AB'[n.pk]}顧問`,'#ee8a6c',`「${p.short}」\n${p.text}\n成本 ${p.cost} 資本（你有 ${S.cap}）。`,[{t:can?`付 ${p.cost} 資本買下`:'資本不足',dis:!can},'這回合不投資','再想想'],{side:ev,sideColor:rCol(rd)});
-  if(i===1){submit({kind:'invest',plan:-1});return;}if(i!==0)return;
+  const loanOpt=!can&&canLoan();
+  const i=await dialog(`方案${'AB'[n.pk]}顧問`,'#ee8a6c',`「${p.short}」\n${p.text}\n成本 ${p.cost} 資本（你有 ${S.cap}）。`+(loanOpt?`\n資本不夠的話，可以用 1 策略分貸款 ${LOAN_CAP} 資本（全場限 1 次）。`:''),[{t:can?`付 ${p.cost} 資本買下`:'資本不足',dis:!can},...(loanOpt?[`貸款：1 策略分換 ${LOAN_CAP} 資本`]:[]),'這回合不投資','再想想'],{side:ev,sideColor:rCol(rd)});
+  if(loanOpt&&i===1){if(await askLoan())return talkAdvisor(n);return;}
+  if(i===(loanOpt?2:1)){submit({kind:'invest',plan:-1});return;}if(i!==0)return;
   if(!live())return;const j=await dialog('主持人 阿綠',HOSTC,`你買下了「${p.short}」。這個方案主要靠什麼產生效果？從九說選一個。`,SHUO9,{side:ev+`<div class="note"><b>你買的方案：${esc(p.short)}</b><br>${esc(p.text)}</div>`,sideColor:rCol(rd)});if(j<0||!live())return;
   submit({kind:'invest',plan:n.pk,guess:SHUO9[j]});chime(true);
 }
@@ -2508,7 +2518,7 @@ async function ending(){S.phase='end';refreshWorld();simBots(ROUNDS.length-1);
     <h3>最終排行</h3><div class="rows">${st.map((x,i)=>`<div class="row ${x.me?'me':''}"><span class="dot" style="background:${x.c.color}"></span><span>${i+1}. ${x.c.name}<small>${esc(x.who)}・剩 ${x.cap} 資本</small></span><span class="pts">${x.sc} 分</span></div>`).join('')}</div>`,
    [['再玩一次','again'],['留在島上逛逛','stay','ghost']]);
   awardOff();FX.focus=null;
-  if(v==='again'){S.cap=6;S.sc=0;S.round=0;S.picks={};S.advUsed=false;S.bots={};S.botPick={};S.botsDone=-1;S.handledInv={};push({cap:6,sc:0,round:0,advUsed:false,picks:null});hud();beginRound();}
+  if(v==='again'){S.cap=6;S.sc=0;S.round=0;S.picks={};S.advUsed=false;S.loan=false;push({loan:false});S.bots={};S.botPick={};S.botsDone=-1;S.handledInv={};push({cap:6,sc:0,round:0,advUsed:false,picks:null});hud();beginRound();}
 }
 
 /* 園區手機 */
