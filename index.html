@@ -1173,7 +1173,7 @@ function ctxFloatTex(txt){const NF='"Noto Sans TC","PingFang TC",sans-serif';
     x.lineWidth=5;x.strokeStyle='#20b2a4';x.stroke();x.textBaseline='middle';x.textAlign='left';
     x.font='900 34px '+NF;x.fillStyle='#20b2a4';x.fillText('你的處境',44,48);
     x.font='700 40px '+NF;x.fillStyle='#1d2233';let y=104;for(const l of ls){x.fillText(l,44,y);y+=54;}})};}
-function setCtxFloat(txt){
+function setCtxFloat(txt){txt='';/* 浮在空中的處境牌拿掉：處境只顯示在畫面上方，畫面比較乾淨 */
   if(!ctxFloat){ctxFloat=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,transparent:true}));ctxFloat.renderOrder=9;ctxFloat.visible=false;ctxFloat.userData={key:'',x:0,z:GR.cz};scene.add(ctxFloat);}
   if(!txt){ctxFloat.visible=false;return;}
   if(ctxFloat.userData.key!==txt){ctxFloat.userData.key=txt;const o=ctxFloatTex(txt);if(ctxFloat.material.map)ctxFloat.material.map.dispose();ctxFloat.material.map=o.t;ctxFloat.material.needsUpdate=true;ctxFloat.scale.set(6.4,6.4*o.h/960,1);}
@@ -2405,6 +2405,13 @@ function trophy(){const T=THREE,g=new T.Group(),gold=M('#ffc93c');
   g.add(mesh(new T.BoxGeometry(.5,.18,.5),'#5b3a22',0,-.09,0));
   g.add(mesh(new T.SphereGeometry(.1,10,8),'#fff6c9',0,1.0,0));
   g.traverse(o=>{if(o.isMesh)o.castShadow=true;});g.scale.setScalar(0.8);return g;}
+function bookGift(){const T=THREE,g=new T.Group();
+  const cover=canvasTex(360,500,(x,W,H2)=>{x.fillStyle='#fbfaf6';x.fillRect(0,0,W,H2);x.fillStyle='#c8102e';x.fillRect(0,0,W,14);
+    x.fillStyle='#1b1b1b';x.textAlign='center';x.font='900 92px "Noto Serif TC","Noto Sans TC",serif';x.fillText('策略',W/2,170);x.fillText('九說',W/2,275);
+    x.fillStyle='#c8102e';x.font='700 26px "Noto Sans TC",sans-serif';x.fillText('策略思考的本質',W/2,330);
+    x.fillStyle='#333';x.font='700 34px "Noto Serif TC","Noto Sans TC",serif';x.fillText('吳思華',W/2,440);});
+  const side=M('#f3efe6'),spine=M('#2b2b2b');
+  const b=new T.Mesh(new T.BoxGeometry(0.5,0.7,0.1),[side,spine,side,side,new T.MeshBasicMaterial({map:cover}),M('#e9e4d8')]);b.castShadow=true;g.add(b);return g;}
 /* 原創的頒獎典禮配樂：鼓聲漸強 → 銅管號角 → 大和弦（Web Audio 即時合成，不用外部音檔） */
 function awardMusic(){if(S.mute)return ()=>{};try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){return ()=>{};}
   const A=actx,out=A.createGain();out.gain.value=0.55;const comp=A.createDynamicsCompressor();out.connect(comp);comp.connect(A.destination);
@@ -2448,32 +2455,38 @@ function awardScene(st){awardOff();return new Promise(done=>{const T=THREE,g=new
   // 思華老師
   const prof=chibi('#4f5a7a',4,{hair:'#d9d6cf',glasses:true});prof.root.position.set(-7,0,3.4);g.add(prof.root);
   const cups=winners.map(()=>{const c=trophy();prof.root.add(c);c.position.set(0.55,1.25,0.45);c.scale.setScalar(0.55);return c;});
+  const books=winners.map(()=>{const b=bookGift();prof.root.add(b);b.position.set(-0.55,1.05,0.5);b.scale.setScalar(0.8);return b;});
   // 彩帶
   const N=300,conf=new T.InstancedMesh(new T.PlaneGeometry(0.16,0.09),new T.MeshBasicMaterial({side:T.DoubleSide}),N),o=new T.Object3D(),cols=['#ffd166','#ffcf3c','#ff6b6b','#ffffff','#f72585','#4cc9f0'];
   const CF=[];for(let i=0;i<N;i++){CF.push({x:(Math.random()-.5)*13,y:12+Math.random()*10,z:(Math.random()-.5)*7,v:1+Math.random()*1.3,r:Math.random()*6,w:1+Math.random()*3});conf.setColorAt(i,new T.Color(cols[i%6]));o.position.set(0,-50,0);o.updateMatrix();conf.setMatrixAt(i,o.matrix);}
   conf.visible=false;g.add(conf);
   const stopMusic=awardMusic();
-  $('podSub').textContent='八回合結算・頒獎典禮';$('podBig').textContent='思華老師 頒發冠軍獎盃';$('podMeta').textContent='';$('podTop').style.setProperty('--pc','#4f5a7a');$('podTop').hidden=false;$('podTop').classList.remove('win');
+  $('podSub').textContent='八回合結算・頒獎典禮';$('podBig').textContent='吳思華老師 頒發冠軍獎盃與《策略九說》';$('podMeta').textContent='';$('podTop').style.setProperty('--pc','#4f5a7a');$('podTop').hidden=false;$('podTop').classList.remove('win');
   FX.focus={x:-1.4,z:cz+0.8,y:4.6,ly:2.1,d:12.5,sp:2};BEACONS.forEach(b=>{hide(b.cr);hide(b.ring);});
-  let T0=-1,stage=0;const PROF_TO={x:-1.75,z:0.95},handT=4.6,flyT=1.2;
+  let T0=-1,stage=0;const PROF_TO={x:-1.75,z:0.95},handT=4.6,flyT=1.2,bookT=handT+0.7;
   const tick=(dt,t)=>{if(T0<0)T0=t;const e=t-T0;
     // 老師走上台前
     const pp=prof.root.position;
     if(e<3.6){const k=Math.min(1,e/3.4),kk=k*k*(3-2*k);pp.x=-7+(PROF_TO.x+7)*kk;pp.z=3.4+(PROF_TO.z-3.4)*kk;prof.root.rotation.y=Math.atan2(PROF_TO.x+7,PROF_TO.z-3.4);animChar(prof,dt,k<1,t);}
     else{prof.root.rotation.y+=(Math.atan2(-pp.x,-pp.z+0.4)-prof.root.rotation.y)*Math.min(1,dt*5);animChar(prof,dt,false,t);
-      if(e<handT+flyT)prof.arms[1].rotation.x+=(-1.4-prof.arms[1].rotation.x)*Math.min(1,dt*6);else prof.arms[1].rotation.x*=0.9;}
+      if(e<handT+flyT)prof.arms[1].rotation.x+=(-1.4-prof.arms[1].rotation.x)*Math.min(1,dt*6);else prof.arms[1].rotation.x*=0.9;
+      if(e>handT&&e<bookT+flyT)prof.arms[0].rotation.x+=(-1.4-prof.arms[0].rotation.x)*Math.min(1,dt*6);else if(e>=bookT+flyT)prof.arms[0].rotation.x*=0.9;}
     pp.y+=((Math.hypot(pp.x,pp.z)<3.5?0.33:0)-pp.y)*Math.min(1,dt*10);
     // 獎盃飛到冠軍手上
     if(e>=handT&&stage===0){stage=1;cups.forEach((c,i)=>{const w=new T.Vector3();c.getWorldPosition(w);g.worldToLocal(w);prof.root.remove(c);g.add(c);c.position.copy(w);c.userData.from=w.clone();c.userData.s0=c.scale.x;});}
+    if(e>=bookT&&!books[0].userData.from){books.forEach(b=>{const w=new T.Vector3();b.getWorldPosition(w);g.worldToLocal(w);prof.root.remove(b);g.add(b);b.position.copy(w);b.userData.from=w.clone();});}
+    if(books[0].userData.from){const k=Math.min(1,(e-bookT)/flyT),kk=k*k*(3-2*k);books.forEach((b,i)=>{const w=winners[i];if(stage<2){const to=new T.Vector3(w.x-0.45*1.12,stand+1.15*1.12,0.6);
+        b.position.lerpVectors(b.userData.from,to,kk);b.position.y+=Math.sin(kk*Math.PI)*0.9;b.rotation.y=(1-kk)*Math.PI*2;b.scale.setScalar(0.8+0.7*kk);}});}
     if(stage>=1){const k=Math.min(1,(e-handT)/flyT),kk=k*k*(3-2*k);cups.forEach((c,i)=>{const w=winners[i],f=c.userData.from,to=new T.Vector3(w.x,stand+3.35*1.12+0.25,0.1);
         c.position.lerpVectors(f,to,kk);c.position.y+=Math.sin(kk*Math.PI)*1.4;c.rotation.y=kk*Math.PI*2;c.scale.setScalar(c.userData.s0+(1.05-c.userData.s0)*kk);});
-      if(k>=1&&stage===1){stage=2;conf.visible=true;winners.forEach(w=>w.lb.visible=true);
-        $('podSub').textContent='八回合結算・第一名';$('podBig').textContent=win.map(x=>x.c.name).join('、')+(win.length>1?' 並列冠軍！':' 獲得冠軍！');
+      if(k>=1&&e>=bookT+flyT&&stage===1){stage=2;conf.visible=true;winners.forEach(w=>w.lb.visible=true);
+        $('podSub').textContent='八回合結算・第一名';$('podBig').textContent=win.map(x=>x.c.name).join('、')+(win.length>1?' 並列冠軍！':' 獲得冠軍！');$('podSub').textContent='第一名・獲贈吳思華老師《策略九說》';
         $('podMeta').textContent=`${top} 策略分`+(win.length===1?`・剩 ${win[0].cap} 資本`:'');$('podTop').style.setProperty('--pc',win[0].c.color);$('podTop').classList.add('win');
         FX.focus={x:0,z:cz,y:4.4,ly:3.1,d:9,sp:1.6};setTimeout(done,4500);}}
     // 冠軍：拿到獎盃前期待地晃，拿到後跳起來高舉
     winners.forEach((w,i)=>{if(stage<2){w.ch.g.position.y=Math.abs(Math.sin(t*2))*0.04;w.ch.arms[0].rotation.z*=0.9;w.ch.arms[1].rotation.z*=0.9;}
-      else{const j=Math.abs(Math.sin(t*3.4+i));w.ch.g.position.y=j*0.4;w.ch.arms[0].rotation.z=-2.75;w.ch.arms[1].rotation.z=2.75;cups[i].position.set(w.x,stand+(3.35+j*0.4)*1.12+0.25,0.1);cups[i].rotation.y=Math.sin(t*2)*0.3;}});
+      else{const j=Math.abs(Math.sin(t*3.4+i));w.ch.g.position.y=j*0.4;w.ch.arms[1].rotation.z=2.75;w.ch.arms[0].rotation.z=0;w.ch.arms[0].rotation.x=-1.25;cups[i].position.set(w.x+0.78*1.12,stand+(2.45+j*0.4)*1.12,0.1);cups[i].rotation.y=Math.sin(t*2)*0.3;
+        books[i].position.set(w.x-0.45*1.12,stand+(1.2+j*0.4)*1.12,0.75);books[i].rotation.set(-0.15,0.15,0);books[i].scale.setScalar(1.5);}});
     aud.forEach(a=>{const clap=stage>=2?Math.sin(t*14+a.i)*0.35:Math.sin(t*6+a.i)*0.12;a.ch.arms[0].rotation.x=-1.2;a.ch.arms[1].rotation.x=-1.2;a.ch.arms[0].rotation.z=-0.5-clap;a.ch.arms[1].rotation.z=0.5+clap;a.ch.g.position.y=stage>=2?Math.abs(Math.sin(t*5+a.i))*0.12:0;});
     beam.material.opacity=0.12+0.06*Math.sin(t*2);glow.material.opacity=stage>=2?0.5+0.15*Math.sin(t*6):0.3;
     if(conf.visible){CF.forEach((p,i)=>{p.y-=p.v*dt;if(p.y<0){p.y=10+Math.random()*3;p.x=(Math.random()-.5)*13;}p.r+=p.w*dt;o.position.set(p.x+Math.sin(t*1.3+i)*0.4,p.y,p.z);o.rotation.set(p.r,p.r*0.7,p.r*0.3);o.updateMatrix();conf.setMatrixAt(i,o.matrix);});conf.instanceMatrix.needsUpdate=true;}};
