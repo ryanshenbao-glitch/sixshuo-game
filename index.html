@@ -429,7 +429,7 @@ button{touch-action:manipulation}
   <div id="hudL" hidden>
     <div class="bub" id="meBub"><span class="ic co" id="meIc"></span><span id="meName"></span></div>
     <div class="bub"><span class="ic coin">$</span><b id="capV">6</b><small>資本</small></div>
-    <div class="bub"><span class="ic star">★</span><b id="scV">0</b><small>/ 10 策略分</small></div>
+    <div class="bub"><span class="ic star">★</span><b id="scV">0</b><small>策略分</small></div>
   </div>
   <div class="bub" id="dots" hidden></div>
   <div class="bub" id="sitBar" hidden><b id="sitTag">本輪任務</b><span id="sitTxt"></span></div>
@@ -893,7 +893,7 @@ function buildHub(){
   board.position.set(5.13,2.75,-13.6);board.rotation.y=-0.35;board.translateZ(0.11);scene.add(board);board.userData.coverHide=true;colliders.push({x:5.13,z:-13.6,r:2.2});
   // 六家公司
   COMP.forEach((c,i)=>{const p=housePos(i);const h=new THREE.Group();h.position.set(p.x,0,p.z);h.rotation.y=houseAng(i)+Math.PI;g.add(h);
-    headquarters(h,c,i);
+    headquarters(h,c,i);colliders.push(boxCol(h));
 const s=label(c.name,c.color,'#ffffff',1.1,true);s.position.set(p.x,i===1?10.35:9.34,p.z);s.userData.hq=i;scene.add(s);colliders.push({x:p.x,z:p.z,r:4.6});});
   return g;
 }
@@ -902,7 +902,7 @@ const ROTORS=[];
 function buildZones(){
   const R=rng('zones-v2');
   for(const zn of ZONES){if(zn.id==='hub')continue;const g=new THREE.Group();g.position.set(zn.x,zn.h,zn.z);const face=Math.atan2(-zn.x,-zn.z);
-    const box=(w,h,d,c,x,y,z,ry=0)=>{const m=mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z);m.rotation.y=ry;g.add(m);colliders.push({x:zn.x+x,z:zn.z+z,r:Math.max(w,d)/2+0.2,b:true});return m;};
+    const box=(w,h,d,c,x,y,z,ry=0)=>{const m=mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z);m.rotation.y=ry;g.add(m);colliders.push({x:zn.x+x,z:zn.z+z,hw:w/2+0.1,hd:d/2+0.1,ry,r:Math.hypot(w,d)/2+0.2,b:true});return m;};
     const deco=(m)=>{g.add(m);return m;};
     deco(mesh(new THREE.CylinderGeometry(9,9,0.1,36),'#e7d3a6',0,0.03,0));
     if(zn.id==='town'){
@@ -1237,8 +1237,17 @@ $('jBtn').addEventListener('click',()=>{if(!uiBusy&&P.grounded){P.vy=10.5;P.grou
 $('vBtn').addEventListener('click',()=>{if(!uiBusy)toggleView();});
 $('prompt').addEventListener('click',()=>{if(!uiBusy)interact();});
 
+/* 長方形的碰撞範圍（建築物的牆）：點在盒子裡（含 0.4 公尺身體寬度）就算撞到；本來就卡在裡面的話可以走出來 */
+function inBox(c,x,z){const dx=x-c.x,dz=z-c.z,co=Math.cos(c.ry),si=Math.sin(c.ry);return Math.abs(dx*co-dz*si)<c.hw+0.4&&Math.abs(dx*si+dz*co)<c.hd+0.4;}
+function boxCol(o,pad=0){const keep={p:o.position.clone(),r:o.rotation.y};o.position.set(0,o.position.y,0);o.rotation.y=0;o.updateMatrixWorld(true);
+  const b=new THREE.Box3(),t=new THREE.Box3();o.traverse(m=>{if(!m.isMesh)return;m.geometry.computeBoundingBox();t.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);if(t.min.y-o.position.y<2.2&&t.max.y-t.min.y>0.4)b.union(t);});
+  o.position.copy(keep.p);o.rotation.y=keep.r;o.updateMatrixWorld(true);
+  const cx=(b.min.x+b.max.x)/2,cz=(b.min.z+b.max.z)/2,co=Math.cos(keep.r),si=Math.sin(keep.r),hw=(b.max.x-b.min.x)/2+pad,hd=(b.max.z-b.min.z)/2+pad;
+  return {x:keep.p.x+cx*co+cz*si,z:keep.p.z-cx*si+cz*co,hw,hd,ry:keep.r,r:Math.hypot(hw,hd)};}
 function blocked(x,z){const d=Math.hypot(x,z);if(d>WORLD-2)return true;if(H(x,z)<-0.3&&d>40)return true;if(Math.hypot(x-LAKE.x,z-LAKE.z)<LAKE.r)return true;
-  for(const c of colliders){if(Math.abs(c.x-x)<c.r+0.5&&Math.abs(c.z-z)<c.r+0.5){const d2=Math.hypot(c.x-x,c.z-z);if(d2<c.r+0.45&&d2<=Math.hypot(c.x-P.x,c.z-P.z))return true;}}return false;}
+  for(const c of colliders){if(Math.abs(c.x-x)<c.r+0.5&&Math.abs(c.z-z)<c.r+0.5){
+    if(c.hw){if(inBox(c,x,z)&&!inBox(c,P.x,P.z))return true;continue;}
+    const d2=Math.hypot(c.x-x,c.z-z);if(d2<c.r+0.45&&d2<=Math.hypot(c.x-P.x,c.z-P.z))return true;}}return false;}
 function stepPlayer(dt){
   if(!meCh)return false;
   let ix=0,iz=0;const free=!uiBusy&&!overlayOpen();
@@ -1278,7 +1287,7 @@ function stepCamera(dt,t){
 }
 /* 鏡頭碰撞：樹或房子擋在角色和鏡頭之間時，把鏡頭拉近 */
 function camClip(tx,ty,tz,cx,cy,cz){for(let i=2;i<=14;i++){const f=i/14,x=tx+(cx-tx)*f,y=ty+(cy-ty)*f,z=tz+(cz-tz)*f;
-    for(const c of colliders){if(c.npc||y>7)continue;const dx=c.x-x,dz=c.z-z,r=c.r+0.5;if(dx*dx+dz*dz<r*r)return Math.max(0.22,f-0.1);}}return 1;}
+    for(const c of colliders){if(c.npc||y>7)continue;const dx=c.x-x,dz=c.z-z,r=c.r+0.5;if(c.hw?inBox(c,x,z):dx*dx+dz*dz<r*r)return Math.max(0.22,f-0.1);}}return 1;}
 function teleport(zid){cameraCut();const zn=ZONES.find(z=>z.id===zid);const b=zid==='hub'?{x:0,z:13}:{x:zn.x+2,z:zn.z+10};P.x=b.x;P.z=b.z;P.y=H(b.x,b.z);P.vy=0;P.tx=null;
   CAM.yaw=Math.atan2(b.x-zn.x,b.z-zn.z)||0;camPos.set(P.x,P.y+8,P.z+10);blip(880,0.25,0.05,'sine');}
 
@@ -2586,7 +2595,7 @@ function grove(){
  });
  const trunks=new T.Group();
  for(let [x,z] of [[-15.1,-12.9],[15.1,-12.9],[15.1,12.9],[-15.1,12.9],[-20.2,-7.14],[20.2,7.14],[-20.2,7.14],[20.2,-7.14],[-125,25],[-119,20],[-105,22],[-99,29]]){
-  const y=H(x,z);trunks.add(mesh(new T.CylinderGeometry(.208,.39,3.6,9),'#814c42',x,y+1.8,z));
+  const y=H(x,z);trunks.add(mesh(new T.CylinderGeometry(.208,.39,3.6,9),'#814c42',x,y+1.8,z));colliders.push({x,z,r:0.55});
   for(let j=0;j<3;j++){let a=j*2.09;const b=mesh(new T.CylinderGeometry(.12,.235,2.7,9),'#915c45',x+Math.sin(a)*.798,y+2.96,z+Math.cos(a)*.798);b.rotation.order='YXZ';b.rotation.y=a;b.rotation.x=.908;trunks.add(b)}
   for(let j=0;j<14;j++){let a=j*2.37,d=(1-j/18)*2.39;foliage(x+Math.cos(a)*d,y+3.678+j*.2,z+Math.sin(a)*d,1.438+r()*.299,pink[j%4])}
  }
@@ -2822,7 +2831,7 @@ function addIslandHD(){
  };
  for(let s of [-1,1]){
   for(let [x,z] of [[s*12,-10],[s*16,3],[s*22,-19]]){
-    field.add(mesh(new T.CylinderGeometry(.075,.13,6.8,10),'#925938',x,3.4,z),mesh(new T.SphereGeometry(.21,10,8),'#ffcd58',x,6.81,z));
+    colliders.push({x,z,r:0.25});field.add(mesh(new T.CylinderGeometry(.075,.13,6.8,10),'#925938',x,3.4,z),mesh(new T.SphereGeometry(.21,10,8),'#ffcd58',x,6.81,z));
   }
   garland(0,-19,12*s,-10,6.12,1.15,11);garland(12*s,-10,16*s,3,6.56,1,11);garland(12*s,-10,22*s,-19,6.54,1.1,10);
  }
@@ -2833,7 +2842,7 @@ function addIslandHD(){
  }
  for(let i=0;i<6;i++){let a=i*Math.PI/3;for(let j=-3;j<=3;j++){
    const u=a+j*.089,x=Math.sin(u)*14.64,z=Math.cos(u)*14.64;if(Math.abs(x)<4)continue;
-   const o=mesh(new T.IcosahedronGeometry(.82,1),j%2?'#399e64':'#75be4b',x,.37,z);o.scale.y=.87;field.add(o);
+   const o=mesh(new T.IcosahedronGeometry(.82,1),j%2?'#399e64':'#75be4b',x,.37,z);o.scale.y=.87;field.add(o);colliders.push({x,z,r:0.7});
    for(let q=0;q<5;q++)field.add(mesh(new T.IcosahedronGeometry(.135,1),['#ff9064','#ffce4b','#fff9ec'][i%3],x+R()-.5,.94+R()*.15,z+R()-.5));
  }}
  mergeGroup(field);
