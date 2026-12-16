@@ -1467,7 +1467,10 @@ async function onLobby(v){
   if(v==='resume'){const m=players[uid];S.co=m.co;S.nick=m.nick||S.nick;S.cap=m.cap??6;S.sc=m.sc||0;S.round=m.round||0;S.advUsed=!!m.advUsed;S.loan=!!m.loan;S.picks={};if(m.picks)Object.keys(m.picks).forEach(k=>{if(m.picks[k])S.picks[k]=m.picks[k];});
     startGame(true);return;}
   if(v==='start'){if(!pickedCo){renderLobby();return;}if(humanOf(pickedCo)){toast('這家公司剛被別組選走了。');renderLobby();return;}
-    if(!S.nick){S.nick=coOf(pickedCo).short+'組';}S.co=pickedCo;S.cap=6;S.sc=0;S.round=0;S.picks={};S.advUsed=false;S.loan=false;if(/[?&]award\b/.test(location.search))S.round=ROUNDS.length;/* 網址加 ?award 直接看頒獎典禮（測試用） */startGame(false);return;}
+    if(!S.nick){S.nick=coOf(pickedCo).short+'組';}S.co=pickedCo;S.cap=6;S.sc=0;S.round=0;S.picks={};S.advUsed=false;S.loan=false;if(/[?&]award\b/.test(location.search))S.round=ROUNDS.length;/* 網址加 ?award 直接看頒獎典禮（測試用） */
+    {const q=new URLSearchParams(location.search),r=+q.get('round');/* 測試用：?round=5 直接跳到第 5 回合，可加 &cap=3&sc=2 設定起始資本與分數 */
+     if(r>=1&&r<=ROUNDS.length){S.round=r-1;if(q.has('cap'))S.cap=Math.max(0,+q.get('cap')||0);if(q.has('sc'))S.sc=Math.max(0,+q.get('sc')||0);startGame(true);return;}}
+    startGame(false);return;}
   renderLobby();
 }
 function startGame(resumed){swing(2.8);document.body.classList.add('inGame');
