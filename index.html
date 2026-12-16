@@ -2066,7 +2066,7 @@ const ROUND_SEC=[90,180,90,90,90,90,180,90];
 const fmtSec=s=>s>=60?`${Math.floor(s/60)} 分${s%60?' '+(s%60)+' 秒':'鐘'}`:`${s} 秒`;
 function roundRules(rd){
   if(rd.type==='coop')return ['走到其他公司門口邀請一家合作；真人組別要對方答應才成立。','雙方各投入 1～6 資本，鎖定後公布等級：S ×1.6、A ×1.5、B ×1.25、C ×1.0。','S、A 級各得 1 策略分；雙方拿回本金，再平分額外綜效。時間到還沒配對，就算這回合不合作。'];
-  if(rd.type==='invest')return ['回到自己公司門口，兩位方案顧問各有一個方案（5 或 8 資本）。','買下一個方案後，判斷它屬於九說的哪一說：答對得 1 或 2 分。','答錯不得分，退回 2 或 4 資本；也可以保留資本不投資。時間到還沒決定，就算不投資。','資本不夠時可以貸款：用 1 策略分換 10 資本，全場限 1 次（第 5 或第 8 回合擇一）。'];
+  if(rd.type==='invest')return ['回到自己公司門口，兩位方案顧問各有一個方案（5 或 8 資本）。','買下一個方案後，判斷它屬於九說的哪一說：答對得 1 或 2 分。','答錯不得分，退回 2 或 4 資本；也可以保留資本不投資。時間到還沒決定，就算不投資。','資本不夠時，在方案顧問的選單裡可以貸款：用 1 策略分換 10 資本，全場限 1 次（第 5 或第 8 回合擇一）。'];
   return ['聽完事件，到廣場找五位說的守護者，選一個最適合你公司處境的說。','答中主持人答案得 1 策略分，資本不變；每回合只能選一次。','時間到還沒選，這回合就不得分。'];
 }
 function rulesHTML(){const r=Math.min(S.round,ROUNDS.length-1),rd=ROUNDS[r];
@@ -2205,7 +2205,7 @@ function useAdv(){S.advUsed=true;push({advUsed:true});}
 function eventCard(){const rd=ROUNDS[S.round],me=coOf(S.co);
   let ctx='';{const st=sitOf(S.co,S.round)||(rd.type==='risk'&&rd.data[S.co].ctx)||'';if(st)ctx=`<div class="note"><b>你的處境：</b>${st}</div>`;}if(rd.hand)ctx+=`<div class="note"><b>你的手卡：</b>${rd.hand[S.co]}</div>`;
   const task=rd.type==='coop'?`這回合是<b>合作回合</b>。走到其他公司門口邀請一家配對，雙方各投入 1～6 資本。鎖定後才公布等級：S、A 級各得 1 策略分；雙方拿回本金，再各拿配對綜效。也可以找主持人說這回合不合作。`
-    :rd.type==='invest'?`這回合是<b>永續投資</b>。回你公司門口，兩位方案顧問各拿一張方案卡（5 或 8 資本）。付費買一張，再判斷它屬於九說的哪一說：答對 5 資本方案得 1 分、8 資本方案得 2 分；答錯不得分，退回 2 或 4 資本。也可以保留資本不投資。你目前有 <b>${S.cap}</b> 資本。${S.loan?'':'資本不夠的話，可以用 <b>1 策略分換 10 資本</b>（全場限 1 次，第 5 或第 8 回合擇一）。'}`
+    :rd.type==='invest'?`這回合是<b>永續投資</b>。回你公司門口，兩位方案顧問各拿一張方案卡（5 或 8 資本）。付費買一張，再判斷它屬於九說的哪一說：答對 5 資本方案得 1 分、8 資本方案得 2 分；答錯不得分，退回 2 或 4 資本。也可以保留資本不投資。你目前有 <b>${S.cap}</b> 資本。${S.loan?'':'資本不夠的話，找方案顧問時可以直接選「貸款」：<b>1 策略分換 10 資本</b>（全場限 1 次，第 5 或第 8 回合擇一）。'}`
     :`這回合是<b>事件＋說</b>。廣場上五位守護者，各舉著${me.name}在這回合可以用的一說。走過去聽聽他們的做法，選一個。答中主持人答案得 1 策略分，<b>每回合只能選一次</b>。`;
   return card({top:`第 ${S.round+1} 回合・${TYPENAME[rd.type]}・${rd.eraName}`,title:rd.title},rCol(rd),`<p>${rd.event}</p>${ctx}<div class="note task">${task}</div>`,[['出發','go']]);}
 
@@ -2221,12 +2221,11 @@ addEventListener('resize',placeWait);
 function underSit(el){const s=$('sitBar');if(s.hidden){el.style.top='';return;}const z=el.currentCSSZoom||1;el.style.top=(s.getBoundingClientRect().bottom+8)/z+'px';}
 async function talkHost(){
   const rd=ROUNDS[S.round];
-  if(S.phase==='act'){const opts=['重看事件卡','重播前導影片'];if(rd.type==='coop')opts.push('這回合不合作');if(rd.type==='invest'){if(canLoan())opts.push(`貸款（1 策略分換 ${LOAN_CAP} 資本）`);opts.push('這回合不投資');}opts.push('沒事了');
+  if(S.phase==='act'){const opts=['重看事件卡','重播前導影片'];if(rd.type==='coop')opts.push('這回合不合作');if(rd.type==='invest')opts.push('這回合不投資');opts.push('沒事了');
     const i=await dialog('主持人 阿綠',HOSTC,taskHint(),opts);
     if(opts[i]==='重看事件卡')await eventCard();
     if(opts[i]==='重播前導影片')await playFilm(S.round);
     if(opts[i]==='這回合不合作'){const j=await dialog('主持人 阿綠',HOSTC,'確定這回合不找夥伴嗎？資本和分數都維持原狀。',['確定不合作','再想想']);if(j===0)submit({kind:'coop',partner:null});}
-    if(opts[i]&&opts[i].startsWith('貸款'))await askLoan();
     if(opts[i]==='這回合不投資'){const j=await dialog('主持人 阿綠',HOSTC,'確定這回合保留資本、不投資嗎？會得 0 分。',['確定不投資','再想想']);if(j===0)submit({kind:'invest',plan:-1});}
     return;}
   if(S.phase==='brief'){await askStart();return;}
@@ -2284,7 +2283,7 @@ async function talkAdvisor(n){
   const rd=ROUNDS[S.round];if(rd.type!=='invest')return;const p=rd.plans[S.co][n.pk];
   if(S.phase!=='act'){await dialog('方案顧問','#ee8a6c',S.picks[S.round]&&S.picks[S.round].plan===n.pk?'你買了我的方案，等亮牌吧！':'這回合你已經決定好了。');return;}
   const can=S.cap>=p.cost;const ev=`<small>第 ${S.round+1} 回合・永續投資・事件</small><h3>${esc(rd.title)}</h3><p>${esc(rd.event||'')}</p>`;
-  const loanOpt=!can&&canLoan();
+  const loanOpt=canLoan();/* 方案 A、B 的選單都放貸款（資本少於 8、還沒貸過、至少 1 分時） */
   const i=await dialog(`方案${'AB'[n.pk]}顧問`,'#ee8a6c',`「${p.short}」\n${p.text}\n成本 ${p.cost} 資本（你有 ${S.cap}）。`+(loanOpt?`\n資本不夠的話，可以用 1 策略分貸款 ${LOAN_CAP} 資本（全場限 1 次）。`:''),[{t:can?`付 ${p.cost} 資本買下`:'資本不足',dis:!can},...(loanOpt?[`貸款：1 策略分換 ${LOAN_CAP} 資本`]:[]),'這回合不投資','再想想'],{side:ev,sideColor:rCol(rd)});
   if(loanOpt&&i===1){if(await askLoan())return talkAdvisor(n);return;}
   if(i===(loanOpt?2:1)){submit({kind:'invest',plan:-1});return;}if(i!==0)return;
