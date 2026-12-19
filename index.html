@@ -107,6 +107,12 @@ button{font-family:var(--f);color:inherit}
 #gate[hidden]{display:none!important}
 #podTop{position:fixed;top:calc(18px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9;text-align:center;background:#fffdf6;border:5px solid #fff;border-radius:30px;box-shadow:0 14px 40px rgba(0,0,0,.22);padding:12px 34px 14px;pointer-events:none;width:max-content;max-width:92vw;animation:podIn .6s cubic-bezier(.2,1.4,.4,1)}
 #podTop[hidden]{display:none}
+#duskCap{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:9;text-align:center;color:#fff;pointer-events:none;text-shadow:0 4px 24px rgba(120,40,10,.55)}
+#duskCap[hidden]{display:none}
+#duskCap b{display:block;font-size:clamp(40px,7vw,84px);font-weight:900;letter-spacing:.2em}
+#duskCap small{display:block;font-size:clamp(15px,2vw,22px);font-weight:700;letter-spacing:.15em;margin-top:6px;opacity:.9}
+#duskCap.on{animation:duskIn 5.7s ease both}
+@keyframes duskIn{0%{opacity:0;transform:translate(-50%,-40%)}25%{opacity:1;transform:translate(-50%,-50%)}80%{opacity:1}100%{opacity:0}}
 #podTop.win{animation:podIn .6s cubic-bezier(.2,1.4,.4,1);border-color:#ffd45c}
 #podSub{font-size:14px;font-weight:700;color:#8a7f6a;letter-spacing:.12em}
 #podBig{font-size:30px;font-weight:900;color:var(--pc,#2b2a25);margin-top:2px}
@@ -466,6 +472,7 @@ button{touch-action:manipulation}
 </div>
 <div id="film" hidden><div class="film-box"><div class="film-stage"><canvas id="filmC" width="1920" height="1080"></canvas><div id="filmStart"><p>看完規則、準備好了，就按下面的按鈕開始播放</p><button class="btn" id="filmPlay">▶ 開始播放</button><small>看完之後想再看一次，可以找主持人重播</small></div></div><div class="film-bar"><span id="filmLabel"></span><div class="film-prog"><i id="filmProg"></i></div><button class="btn ghost" id="filmPause">暫停</button><button class="btn ghost" id="filmSpeed">2 倍速</button></div></div></div>
 <div id="fade" hidden></div>
+<div id="duskCap" hidden><b>黃昏降臨</b><small></small></div>
 <div id="podTop" hidden><div id="podSub"></div><div id="podBig"></div><div id="podMeta"></div></div>
 <div id="gate" hidden><div class="gbox"><div id="gateTitle"></div><div id="gateSub"></div><div id="gateNum">60</div><div id="gateList"></div><div id="gateFoot"></div></div></div>
 <div class="ovl" id="mapWrap" hidden><div class="card" id="mapCard" role="dialog" aria-modal="true" aria-label="全島地圖"><button id="mapX" aria-label="關閉地圖">✕</button><h3>全島地圖</h3><canvas id="mapCv"></canvas><div class="hint">點區域名稱可以直接傳送・按 M 或 Esc 關閉</div></div></div>
@@ -2177,8 +2184,9 @@ async function askStart(){if(S.phase!=='brief'||uiBusy||overlayOpen())return;
 $('briefGo').addEventListener('click',e=>{e.stopPropagation();setBrief(!S.briefReady);});
 async function beginRound(){
   if(S.round===0)await briefGate();
-  const r=S.round,rd=ROUNDS[r];S.phase='intro';setDusk(r>=3);/* 第 4 回合（4.0 人文永續）起變晚霞 */S.cur={ch:[]};S.removed=[];S.inviting=null;S.skipWait=false;
+  const r=S.round,rd=ROUNDS[r];S.phase='intro';const wasDusk=breeze.target;setDusk(r>=4);/* 第 5 回合起變晚霞 */S.cur={ch:[]};S.removed=[];S.inviting=null;S.skipWait=false;
   push({round:r});hud();refreshWorld();P.x=0;P.z=13.5;P.y=0;P.vy=0;P.tx=null;P.ry=Math.PI;CAM.yaw=0;S.deadline=0;FX.focus={x:-1.5,z:-5};
+  if(breeze.target&&!wasDusk)await duskShow(r);/* 白天→晚霞：先看一段日落 */
   banner(`第 ${r+1} 回合・${rd.eraName}`,rd.title,rCol(rd));blip(523,0.15,0.05,'sine');setTimeout(()=>blip(784,0.2,0.05,'sine'),160);
   await sleep(1200);
   await playFilm(r);
@@ -2810,7 +2818,7 @@ function setupLight(){
  islandHD.render=(t,dt)=>{
   const low=(mode===2||mode===0&&Q.lv>=2);
   breeze.time.value=t;
-  const d=breeze.dusk.value+=(breeze.target-breeze.dusk.value)*(1-Math.exp(-dt*1.3));
+  const d=breeze.dusk.value+=(breeze.target-breeze.dusk.value)*(1-Math.exp(-dt*(breeze.rate||1.3)));
   sun.color.set('#fff0ce').lerp(c.set('#ff9956'),d);sun.intensity=.526+.15*d;
   sun.position.y=sun.target.position.y+44-d*30;
   hemi.color.set('#e6f4ff').lerp(c.set('#a69cca'),d);hemi.groundColor.set('#ffe1c7').lerp(c.set('#fba088'),d);hemi.intensity=.67-.122*d;
@@ -2900,6 +2908,15 @@ function walkOut(){joy.x=joy.y=0;joyId=null;knob.style.transform='';
 $('walkBtn').onclick=walkIn;$('walkExit').onclick=walkOut;
 $('goLeft').onclick=()=>visit(tour.loc-1);$('goRight').onclick=()=>visit(tour.loc+1);$('destination').onchange=e=>visit(Number(e.target.value));
 $('replayShot').onclick=()=>swing(4.5);
+/* 日落轉場：鏡頭看向西邊天空，天色在約 5 秒內慢慢轉成晚霞，中間浮現字卡 */
+async function duskShow(r){breeze.dusk.value=0;breeze.rate=0;document.body.classList.add('award');
+  FX.focus={x:-4,z:-22,y:4.2,ly:8.5,d:24,sp:1.1};
+  const el=$('duskCap');el.querySelector('small').textContent=`第 ${r+1} 回合・4.0 人文永續`;el.hidden=false;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');
+  const t0=performance.now(),DUR=5200;/* 用真實時間推進，畫面卡頓的裝置也會在 5 秒內變完 */
+  const tm=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/DUR);breeze.dusk.value=k*k*(3-2*k);},30);
+  for(let i=0;i<5;i++){blip(392-i*30,0.5,0.025,'sine');await sleep(1150);}
+  clearInterval(tm);
+  el.hidden=true;breeze.rate=1.3;breeze.dusk.value=1;document.body.classList.remove('award');FX.focus={x:-1.5,z:-5};}
 function setDusk(on){breeze.target=on?1:0;const b=$('sunBtn');if(b)b.textContent=on?'切到白天':'切到夕陽';}
 $('sunBtn').onclick=()=>{breeze.target=1-breeze.target;$('sunBtn').textContent=breeze.target?'切到白天':'切到夕陽'};
 $('skipFly').onclick=cameraCut;
