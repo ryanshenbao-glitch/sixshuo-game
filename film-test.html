@@ -2177,7 +2177,7 @@ async function askStart(){if(S.phase!=='brief'||uiBusy||overlayOpen())return;
 $('briefGo').addEventListener('click',e=>{e.stopPropagation();setBrief(!S.briefReady);});
 async function beginRound(){
   if(S.round===0)await briefGate();
-  const r=S.round,rd=ROUNDS[r];S.phase='intro';setDusk(r>=3);/* 第 4 回合（4.0 人文永續）起變晚霞 */S.cur={ch:[]};S.removed=[];S.inviting=null;S.skipWait=false;
+  const r=S.round,rd=ROUNDS[r];S.phase='intro';setDusk(r>=4);/* 第 5 回合起變晚霞 */S.cur={ch:[]};S.removed=[];S.inviting=null;S.skipWait=false;
   push({round:r});hud();refreshWorld();P.x=0;P.z=13.5;P.y=0;P.vy=0;P.tx=null;P.ry=Math.PI;CAM.yaw=0;S.deadline=0;FX.focus={x:-1.5,z:-5};
   banner(`第 ${r+1} 回合・${rd.eraName}`,rd.title,rCol(rd));blip(523,0.15,0.05,'sine');setTimeout(()=>blip(784,0.2,0.05,'sine'),160);
   await sleep(1200);
