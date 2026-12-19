@@ -674,7 +674,7 @@ const DESC2={'green|mfg':'綠能提供場站的運轉限制，智慧製造將既
 const GRADE7={'green|mfg':'S','chip|server':'S','cloud|med':'S','cloud|green':'A','cloud|mfg':'A','green|server':'A','med|server':'A','med|mfg':'A','chip|green':'B','chip|med':'B','chip|mfg':'B','cloud|server':'B','mfg|server':'B','chip|cloud':'C','green|med':'C'};
 const DESC7={'green|mfg':'綠能提供分時供電與排放資料，製造廠核對相同合格產量下的排放，並用班表確認節電是否增加員工的夜班負擔。','chip|server':'將新晶片裝進整機，執行同一批客戶任務，把主機與散熱耗電一起量測。在相同供電條件下比較排放，並確認任務仍準時完成。','cloud|med':'雲端以作業編號將機房能耗對回每件合格判讀，醫療端核對急件等候時間與開診紀錄，能確認減量後病患仍照常獲得服務。','cloud|green':'將可延後的運算移到低碳供電時段，能核對機房減量；服務延後對使用者的影響，仍需租戶確認。','cloud|mfg':'共同調整廠內與雲端的運算排程，能比對同批訂單的總用電與交期；換算排放仍需補齊各時段的供電資料。','green|server':'調整驗機時段，對照供電來源與整機用電，能算出每台合格設備的測試排放。證據涵蓋出廠測試，客戶使用階段仍待追蹤。','med|server':'在診所實測每件合格判讀的設備用電，並核對病患等候時間；換算排放仍需確認院端的電力排放係數。','med|mfg':'合作翻修診所設備，由製造廠記錄更換零件、診所確認設備仍能支援看診。要估算延長使用年限省下多少排放，仍需同型新品的製造排放資料。','chip|green':'能估算晶片測試階段的排放，但缺少整機耗電與實際服務量，無法判斷每次服務減少多少排放。','chip|med':'能比對晶片功耗與判讀品質，但缺少院端主機與散熱用電，無法核對整套系統的減量。','chip|mfg':'能測出辨識晶片的節電效果，但檢測工序與其他設備共用電表，無法核對整道工序的用電變化。','cloud|server':'能量出設備與機房用電下降，但兩家都缺一般租戶的實際工作量，無法排除當月訂單減少的影響。','mfg|server':'能量出廠內伺服器的節電量，但設備同時支援多條產線，現有紀錄無法將減量歸到指定產品。','chip|cloud':'新晶片尚未部署到該機房。晶片測試報告與既有機房電表量的是不同設備，無法證明雙方已完成共同減量。','green|med':'綠能有供電紀錄，診所有看診人次，但診所使用共用機房，兩家無法將該段供電對回指定醫療服務。'};
 const HAND7={chip:'你有新晶片執行相同任務的功耗紀錄。新晶片已裝進伺服器公司的測試機，也能在製造廠的檢測機台試跑，但還沒部署到園區的雲端機房。',green:'你有園區每個時段的供電來源與排放資料，可以配合企業調整供電。工廠和機房各有電表，使用共用機房的個別診所沒有獨立電表。',server:'你有整機測試設備，能把晶片、主機和散熱的耗電一起量出來。你也能把設備帶進診所實測，但看不到雲端租戶各自完成了哪些工作。',cloud:'你有機房的分時電表及工作排程。醫療影像服務留有可對照的作業編號；一般租戶的電表紀錄只到機房層級。',med:'你知道各診所完成多少件合格判讀、急件等了多久，也知道哪些據點曾停診。你拿得到院端設備紀錄，無法單獨拆出共用機房的用電。',mfg:'你有產線電表、合格產量、班表與維修紀錄，能比較調班前後的差異。廠內有些設備跨產線共用，只有部分工序能獨立計量。'};
-const EXTRA={S:[1,1,1,2,2,2,2,3,3,3,4],A:[1,1,1,1,2,2,2,2,3,3,3],B:[0,0,1,1,1,1,1,1,1,1,2],C:[0,0,0,0,0,0,0,0,0,0,0]};
+const EXTRA={S:[1,1,1,2,2,2,2,3,3,3,4],A:[1,1,1,1,2,2,2,2,3,3,3],B:[0,0,0,0,0,0,0,0,0,0,0],C:[0,0,0,0,-1,-1,-1,-1,-1,-1,-1]};/* 共編文件 12/19 更新：B ×1、C ×0.8（C 級投入 6 以上會各虧 1 資本） */
 const GCOL={S:'#2b6fb0',A:'#12a3bd',B:'#86a826',C:'#98a0ad'};
 const pairKey=(a,b)=>[a,b].sort().join('|');
 /* 八回合故事線：每回合的事件都接著上一回合 */
@@ -2065,7 +2065,7 @@ $('filmSpeed').addEventListener('click',()=>{if(!film)return;film.speed=film.spe
 const ROUND_SEC=[90,180,90,90,90,90,180,90];
 const fmtSec=s=>s>=60?`${Math.floor(s/60)} 分${s%60?' '+(s%60)+' 秒':'鐘'}`:`${s} 秒`;
 function roundRules(rd){
-  if(rd.type==='coop')return ['走到其他公司門口邀請一家合作；真人組別要對方答應才成立。','雙方各投入 1～6 資本，鎖定後公布等級：S ×1.6、A ×1.5、B ×1.25、C ×1.0。','S、A 級各得 1 策略分；雙方拿回本金，再平分額外綜效。時間到還沒配對，就算這回合不合作。'];
+  if(rd.type==='coop')return ['走到其他公司門口邀請一家合作；真人組別要對方答應才成立。','雙方各投入 1～6 資本，鎖定後公布等級：S ×1.6、A ×1.5、B ×1、C ×0.8（C 級投越多虧越多）。','S、A 級各得 1 策略分；雙方拿回本金，再平分額外綜效。時間到還沒配對，就算這回合不合作。'];
   if(rd.type==='invest')return ['回到自己公司門口，兩位方案顧問各有一個方案（5 或 8 資本）。','買下一個方案後，判斷它屬於九說的哪一說：答對得 1 或 2 分。','答錯不得分，退回 2 或 4 資本；也可以保留資本不投資。時間到還沒決定，就算不投資。','資本不夠時，在方案顧問的選單裡可以貸款：用 1 策略分換 10 資本，全場限 1 次（第 5 或第 8 回合擇一）。'];
   return ['聽完事件，到廣場找五位說的守護者，選一個最適合你公司處境的說。','答中主持人答案得 1 策略分，資本不變；每回合只能選一次。','時間到還沒選，這回合就不得分。'];
 }
@@ -2347,7 +2347,7 @@ function resultOf(co,pick,r,mine){
   if(pick.kind==='coop'){if(!pick.partner)return {sc:0,cap:0,txt:'這回合沒有合作'};
     let g=rd.grades[pairKey(co,pick.partner)];if(pick.up)g=upG(g);const tot=Math.min(12,(pick.bet||1)+(pick.pbet||1));const extra=EXTRA[g][Math.max(0,tot-2)];
     let sc=(g==='S'||g==='A')?1:0,med=false;if(!sc&&g==='B'&&co==='med'&&mine&&!S.advUsed){sc=1;med=true;}
-    return {sc,cap:extra,g,ok:sc>0,med,txt:`和${coOf(pick.partner).short}合作・${g} 級${pick.up?'（綠電升級）':''}・綜效 +${extra}`};}
+    return {sc,cap:extra,g,ok:sc>0,med,txt:`和${coOf(pick.partner).short}合作・${g} 級${pick.up?'（綠電升級）':''}・綜效 ${extra>=0?'+':''}${extra}`};}
   if(pick.kind==='invest'){if(pick.plan<0||pick.plan==null)return {sc:0,cap:0,txt:'保留資本，不投資'};const p=rd.plans[co][pick.plan];const ok=pick.guess===p.ans;
     return {sc:ok?p.pts:0,cap:ok?-p.cost:-p.cost+p.refund,ok,txt:`買${p.cost} 資本方案，判斷是${pick.guess}`};}
   return {sc:0,cap:0,txt:''};
@@ -2380,7 +2380,7 @@ async function reveal(){
   if(rd.type==='risk'){const best=d.opts[d.best];head=res.ok?'答對了！得 1 分':'這回合沒答中';
     detail=`<div class="note"><b>主持人答案：${best.s}</b>。${esc(d.why)}</div><p>你${res.txt}。${(pick.ch||[]).filter(k=>k!==d.best&&d.opts[k].n).map(k=>`<br>${d.opts[k].s}：${esc(d.opts[k].n)}`).join('')}</p>`;}
   else if(rd.type==='coop'){head=pick.partner?`${coOf(S.co).short} × ${coOf(pick.partner).short}：${res.g} 級`:'這回合沒有合作';
-    if(pick.partner){const key=pairKey(S.co,pick.partner);detail=`<div class="note">${esc(rd.desc[key])}</div><p>你投入 ${pick.bet}，對方投入 ${pick.pbet}。雙方拿回本金，各拿配對綜效 <b>${res.cap}</b> 資本。${res.sc?'S、A 級得 1 策略分。':'B、C 級不得分。'}${res.med?'你用了「臨床信任」，B 級也得 1 分。':''}</p>`;
+    if(pick.partner){const key=pairKey(S.co,pick.partner);detail=`<div class="note">${esc(rd.desc[key])}</div><p>你投入 ${pick.bet}，對方投入 ${pick.pbet}。雙方拿回本金，${res.cap<0?`但綜效是負的（C 級 ×0.8），各虧 <b>${-res.cap}</b> 資本。`:`各拿配對綜效 <b>${res.cap}</b> 資本。`}${res.sc?'S、A 級得 1 策略分。':'B、C 級不得分。'}${res.med?'你用了「臨床信任」，B 級也得 1 分。':''}</p>`;
       const bestP=COMP.filter(c=>c.id!==S.co&&rd.grades[pairKey(S.co,c.id)]==='S').map(c=>c.name);if(res.g!=='S')detail+=`<p class="note">這回合${coOf(S.co).name}的 S 級夥伴：${bestP.length?bestP.join('、'):'沒有，A 級就是最好的選擇'}。</p>`;}}
   else{const p=pick.plan>=0?rd.plans[S.co][pick.plan]:null;head=p?(res.ok?`判斷正確！得 ${p.pts} 分`:`判斷錯誤，退回 ${p.refund} 資本`):'這回合保留資本';
     detail=rd.plans[S.co].map((q,j)=>`<div class="note"${pick.plan===j?' style="outline:3px solid var(--sun)"':''}><b>方案${'AB'[j]}・${q.cost} 資本「${q.short}」→ ${q.ans}</b><br>${esc(q.why)}</div>`).join('')+(p?`<p>你判斷的是 ${pick.guess}。</p>`:'');}
