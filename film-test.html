@@ -2455,6 +2455,8 @@ function awardMusic(){if(S.mute)return ()=>{};try{if(!actx)actx=new (window.Audi
   [1.5,9].forEach(at=>noise(T1+at*b,1.8,0.22,9000,'highpass'));
   const end=T1+12*b+0.6;
   return ()=>{try{out.gain.setTargetAtTime(0,A.currentTime,0.3);setTimeout(()=>{try{out.disconnect();}catch(e){}bgmSync();},1500);}catch(e){}};}
+/* 頒獎用的名字：玩家在大廳打的名字；電腦代打或沒打就用公司名 */
+const nm=x=>{const t=(x.who||'').replace('（你）','').trim();return t&&t!=='電腦代打'&&t!=='真人'?t:x.c.name;};
 function awardOff(){if(!AWD)return;scene.remove(AWD.g);AWD.hid.forEach(o=>o.visible=true);AWD.stopMusic();$('podTop').hidden=true;document.body.classList.remove('award');FX.focus=null;AWD=null;}
 function awardScene(st){awardOff();return new Promise(done=>{const T=THREE,g=new T.Group(),cz=-1.6;g.position.set(0,H(0,cz)+0.07,cz);scene.add(g);
   document.body.classList.add('award');
@@ -2472,8 +2474,8 @@ function awardScene(st){awardOff();return new Promise(done=>{const T=THREE,g=new
     /* 頒獎台正面名牌：公司名＋隊名 */
     const team=(x.who||'').replace('（你）','');const wide=win.length>1?1.5:2.3;
     const tex=canvasTex(640,240,(c,W,H2)=>{c.fillStyle='#fffaf0';c.fillRect(0,0,W,H2);c.fillStyle=x.c.color;c.fillRect(10,10,W-20,H2-20);
-      c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.font=`900 ${x.c.name.length>5?72:84}px ${FONT}`;c.fillText(x.c.name,W/2,H2*0.4);
-      c.font=`700 46px ${FONT}`;c.fillStyle='rgba(255,255,255,.92)';c.fillText(team?`${team}・${x.sc} 分`:`${x.sc} 分`,W/2,H2*0.76);});
+      const big=nm(x);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.font=`900 ${big.length>6?64:big.length>4?76:88}px ${FONT}`;c.fillText(big,W/2,H2*0.4);
+      c.font=`700 44px ${FONT}`;c.fillStyle='rgba(255,255,255,.92)';c.fillText(`${x.c.name}・${x.sc} 分`,W/2,H2*0.76);});
     const lb=new T.Mesh(new T.PlaneGeometry(wide,wide*0.375),new T.MeshBasicMaterial({map:tex}));lb.position.set(ch.root.position.x,0.33+ph*0.5,0.81);g.add(lb);return {ch,lb,x:ch.root.position.x};});
   /* 舞台後方看板：遊戲名稱 */
   {const tex=canvasTex(1600,420,(c,W,H2)=>{const gr=c.createLinearGradient(0,0,W,0);gr.addColorStop(0,'#1f6f5c');gr.addColorStop(1,'#2a4f7a');c.fillStyle=gr;c.fillRect(0,0,W,H2);
@@ -2515,8 +2517,8 @@ function awardScene(st){awardOff();return new Promise(done=>{const T=THREE,g=new
     if(stage>=1){const k=Math.min(1,(e-handT)/flyT),kk=k*k*(3-2*k);cups.forEach((c,i)=>{const w=winners[i],f=c.userData.from,to=new T.Vector3(w.x,stand+3.35*1.12+0.25,0.1);
         c.position.lerpVectors(f,to,kk);c.position.y+=Math.sin(kk*Math.PI)*1.4;c.rotation.y=kk*Math.PI*2;c.scale.setScalar(c.userData.s0+(1.05-c.userData.s0)*kk);});
       if(k>=1&&e>=bookT+flyT&&stage===1){stage=2;conf.visible=true;winners.forEach(w=>w.lb.visible=true);
-        $('podSub').textContent='八回合結算・第一名';$('podBig').textContent=win.map(x=>x.c.name).join('、')+(win.length>1?' 並列冠軍！':' 獲得冠軍！');$('podSub').textContent='永續價值進化：新創競技場・八回合結算';
-        {const tm=win.map(x=>(x.who||'').replace('（你）','')).filter(Boolean).join('、');$('podMeta').textContent=(tm?tm+'・':'')+`${top} 策略分`+(win.length===1?`・剩 ${win[0].cap} 資本`:'')+'・獲贈吳思華老師《策略九說》';}$('podTop').style.setProperty('--pc',win[0].c.color);$('podTop').classList.add('win');
+        $('podSub').textContent='八回合結算・第一名';$('podBig').textContent=win.map(nm).join('、')+(win.length>1?' 並列冠軍！':' 獲得冠軍！');$('podSub').textContent='永續價值進化：新創競技場・八回合結算';
+        {const tm=win.map(x=>x.c.name).join('、');$('podMeta').textContent=tm+'・'+`${top} 策略分`+(win.length===1?`・剩 ${win[0].cap} 資本`:'')+'・獲贈吳思華老師《策略九說》';}$('podTop').style.setProperty('--pc',win[0].c.color);$('podTop').classList.add('win');
         FX.focus={x:0,z:cz,y:4.4,ly:3.1,d:9,sp:1.6};setTimeout(done,4500);}}
     // 冠軍：拿到獎盃前期待地晃，拿到後跳起來高舉
     winners.forEach((w,i)=>{if(stage<2){w.ch.g.position.y=Math.abs(Math.sin(t*2))*0.04;w.ch.arms[0].rotation.z*=0.9;w.ch.arms[1].rotation.z*=0.9;}
