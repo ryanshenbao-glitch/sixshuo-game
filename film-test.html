@@ -2184,12 +2184,12 @@ async function askStart(){if(S.phase!=='brief'||uiBusy||overlayOpen())return;
 $('briefGo').addEventListener('click',e=>{e.stopPropagation();setBrief(!S.briefReady);});
 async function beginRound(){
   if(S.round===0)await briefGate();
-  const r=S.round,rd=ROUNDS[r];S.phase='intro';const wasDusk=breeze.target;setDusk(r>=4);/* 第 5 回合起變晚霞 */S.cur={ch:[]};S.removed=[];S.inviting=null;S.skipWait=false;
+  const r=S.round,rd=ROUNDS[r];S.phase='intro';const wasDusk=breeze.target,toDusk=r>=4&&!wasDusk;if(!toDusk)setDusk(r>=4);/* 第 5 回合起變晚霞；白天→晚霞的那回合等影片播完才轉 */S.cur={ch:[]};S.removed=[];S.inviting=null;S.skipWait=false;
   push({round:r});hud();refreshWorld();P.x=0;P.z=13.5;P.y=0;P.vy=0;P.tx=null;P.ry=Math.PI;CAM.yaw=0;S.deadline=0;FX.focus={x:-1.5,z:-5};
-  if(breeze.target&&!wasDusk)await duskShow(r);/* 白天→晚霞：先看一段日落 */
   banner(`第 ${r+1} 回合・${rd.eraName}`,rd.title,rCol(rd));blip(523,0.15,0.05,'sine');setTimeout(()=>blip(784,0.2,0.05,'sine'),160);
   await sleep(1200);
   await playFilm(r);
+  if(toDusk){setDusk(true);await duskShow(r);}/* 影片播完 → 日落轉場 */
   await dialog('主持人 阿綠',rCol(rd),`第 ${r+1} 回合「${rd.title}」開始了！事件卡在這裡，看完就出發吧。`);
   await eventCard();
   if(rd.type==='risk'&&S.co==='mfg'&&!S.advUsed){
