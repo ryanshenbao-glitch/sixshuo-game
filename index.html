@@ -107,6 +107,7 @@ button{font-family:var(--f);color:inherit}
 #gate[hidden]{display:none!important}
 #podTop{position:fixed;top:calc(18px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9;text-align:center;background:#fffdf6;border:5px solid #fff;border-radius:30px;box-shadow:0 14px 40px rgba(0,0,0,.22);padding:12px 34px 14px;pointer-events:none;width:max-content;max-width:92vw;animation:podIn .6s cubic-bezier(.2,1.4,.4,1)}
 #podTop[hidden]{display:none}
+#card .spList{display:grid;gap:8px}#card .spRoom{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;text-align:left;border:2px solid #e8dcc4;background:#fffaf0;border-radius:14px;padding:10px 14px;cursor:pointer;font:inherit}#card .spRoom:hover{border-color:#2b7a66}#card .spRoom b{grid-row:span 2;font-size:22px;align-self:center;color:#2b7a66}#card .spRoom small{color:#8a7f6a}
 #spectPanel{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:8;width:min(560px,94vw);max-height:78vh;overflow:auto;background:rgba(255,253,246,.96);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:12px 14px;font-size:14px;color:#2b2a25}
 #spectPanel[hidden]{display:none}
 #spectPanel .sp-top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}#spectPanel .sp-top b{font-size:16px}
@@ -116,6 +117,10 @@ button{font-family:var(--f);color:inherit}
 #spectPanel td i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}#spectPanel td small{display:block;color:#8a7f6a;font-size:12px;margin-left:16px}
 #spectPanel .ok{color:#1f9d6b;font-weight:700}#spectPanel .no{color:#d9534f;font-weight:700}#spectPanel .dim{color:#a89e8a}
 #spectPanel .sp-btns{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}#spectPanel .sp-btns button{border:0;border-radius:999px;background:#2b7a66;color:#fff;font-weight:700;padding:6px 14px;cursor:pointer}#spectPanel .sp-btns span{color:#8a7f6a;font-size:12px}
+#spectEye{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:8;width:min(470px,94vw);max-height:56vh;overflow:auto;background:rgba(255,253,246,.97);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:12px 14px;font-size:14px;color:#2b2a25}
+#spectEye[hidden]{display:none}#spectEye .se-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#spectEye .se-h i{width:12px;height:12px;border-radius:50%}#spectEye .se-h b{font-size:17px}#spectEye .se-h span{color:#8a7f6a;font-size:12.5px}#spectEye .se-h button{margin-left:auto;border:0;background:#eee3cc;border-radius:50%;width:28px;height:28px;cursor:pointer}
+#spectEye .sit{background:#f4efe2;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px;line-height:1.5}#spectEye ul{list-style:none;padding:0;margin:6px 0 0}#spectEye li{padding:7px 9px;border-radius:10px;margin-bottom:4px;background:#faf6ec;line-height:1.45}#spectEye li b{display:inline-block;min-width:3.2em;margin-right:6px}#spectEye li small{display:block;color:#8a7f6a;font-size:12px}
+#spectEye li.best{box-shadow:inset 0 0 0 2px #f0c85a}#spectEye li.mine{background:#dff3ea}#spectEye .ok{color:#1f9d6b;font-weight:700}#spectEye .no{color:#d9534f;font-weight:700}#spectEye .dim{color:#a89e8a}
 body.spect #hudL,body.spect #dots,body.spect #hudR,body.spect #sitBar,body.spect #briefBub,body.spect #waitBub,body.spect #prompt,body.spect #aBtn{display:none!important}
 #duskCap{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:9;text-align:center;color:#fff;pointer-events:none;text-shadow:0 4px 24px rgba(120,40,10,.55)}
 #duskCap[hidden]{display:none}
@@ -485,7 +490,8 @@ button{touch-action:manipulation}
 <div id="duskCap" hidden><b>黃昏降臨</b><small></small></div>
 <div id="spectPanel" hidden><div class="sp-top"><b>👀 老師觀賽</b><span id="spectHead"></span></div>
 <table><thead><tr><th>組別</th><th>回合</th><th>分</th><th>資本</th><th>這回合的選擇</th></tr></thead><tbody id="spectBody"></tbody></table>
-<div class="sp-btns"><button data-sv="top">俯瞰全場</button><button data-sv="free">自由移動</button><span>點一組可以跟著看</span></div></div>
+<div class="sp-btns"><button data-sv="top">俯瞰全場</button><button data-sv="free">自由移動</button><button data-sv="exit" style="background:#8a7f6a">離開觀賽</button><span>點一組＝跳到那組同學的視角</span></div></div>
+<div id="spectEye" hidden></div>
 <div id="podTop" hidden><div id="podSub"></div><div id="podBig"></div><div id="podMeta"></div></div>
 <div id="gate" hidden><div class="gbox"><div id="gateTitle"></div><div id="gateSub"></div><div id="gateNum">60</div><div id="gateList"></div><div id="gateFoot"></div></div></div>
 <div class="ovl" id="mapWrap" hidden><div class="card" id="mapCard" role="dialog" aria-modal="true" aria-label="全島地圖"><button id="mapX" aria-label="關閉地圖">✕</button><h3>全島地圖</h3><canvas id="mapCv"></canvas><div class="hint">點區域名稱可以直接傳送・按 M 或 Esc 關閉</div></div></div>
@@ -1307,6 +1313,8 @@ const camPos=new THREE.Vector3(0,30,60),_v1=new THREE.Vector3(),_v2=new THREE.Ve
 let lobbyT=0;
 function stepCamera(dt,t){
   if(S.phase==='lobby'||!meCh){lobbyT+=dt*0.05;camera.position.set(Math.sin(lobbyT)*45,29,Math.cos(lobbyT)*45);camera.lookAt(0,0,0);sun.position.set(-30,60,20);sun.target.position.set(0,0,0);return;}
+  if(S.spect&&spectFollow&&remote[spectFollow]){const r=remote[spectFollow],gy=H(r.x,r.z),bx=r.x-Math.sin(r.ry)*8.5,bz=r.z-Math.cos(r.ry)*8.5;/* 觀賽：站在這位同學身後看 */
+    camPos.lerp(_v1.set(bx,gy+5.6,bz),Math.min(1,dt*3));camera.position.copy(camPos);camera.lookAt(r.x+Math.sin(r.ry)*5,gy+0.8,r.z+Math.cos(r.ry)*5);return;}
   if(FX.focus){const f=FX.focus;camPos.lerp(_v1.set(f.x,f.y??9,f.z+(f.d??15)),Math.min(1,dt*(f.sp??3)));camera.position.copy(camPos);camera.lookAt(f.x,f.ly??1.6,f.z);}
   else if(CAM.fp){camera.position.set(P.x,P.y+2.25,P.z);camera.rotation.set(CAM.fpPitch,CAM.yaw,0);camPos.copy(camera.position);}
   else{const tx=P.x,ty=P.y+1.8,tz=P.z,cp=Math.cos(CAM.pitch);
@@ -1426,24 +1434,51 @@ function pubPos2(t){if(!meRef||S.phase==='lobby'||t-lastPub<0.2)return;if(Math.h
 
 /* ───────── 老師觀賽模式：只看不玩，看得到每組的選擇 ───────── */
 let spectFollow=null;
+/* 觀賽模式第一步：列出目前有人在玩的房間，老師點一間進去看 */
+async function spectPick(){if(!db){toast('還沒連上連線服務，稍等幾秒再按。');return null;}
+  let rooms=[];try{const snap=await db.ref('rooms').once('value');const all=snap.val()||{};const now=Date.now()+tOff;
+    rooms=Object.entries(all).map(([code,rm])=>{const ps=Object.values((rm&&rm.players)||{}).filter(p=>p&&p.co&&p.round!=null);const live=ps.filter(p=>p.online&&p.seen&&now-p.seen<10*60000);
+      return {code,ps,live,round:ps.reduce((m,p)=>Math.max(m,p.round||0),0),last:ps.reduce((m,p)=>Math.max(m,p.seen||0),0)};}).filter(x=>x.live.length).sort((a,b)=>b.last-a.last);}catch(e){}
+  const list=rooms.length?rooms.map(x=>`<button class="spRoom" data-v="sw:${esc(x.code)}"><b class="num">${esc(x.code)}</b><span>${x.live.length} 組在線・第 ${Math.min(x.round,ROUNDS.length-1)+1} 回合</span><small>${x.ps.map(p=>esc(p.nick||coOf(p.co).short)).join('、')}</small></button>`).join('')
+    :'<p class="note">目前沒有正在進行的房間。學生開好房間、選好公司進場後，再按「重新整理」。</p>';
+  const v=await card({top:'觀賽模式',title:'選擇要觀賽的房間'},HOSTC,`<div class="spList">${list}</div>
+    <div class="inrow" style="margin-top:12px"><input class="txt code" id="spIn" maxlength="4" placeholder="或輸入房號" autocomplete="off"><button class="btn ghost" data-v="sw:typed">觀賽</button></div>`,[['重新整理','again','ghost'],['回大廳','back','ghost']]);
+  if(v==='again')return spectPick();
+  if(!v||!v.startsWith('sw:'))return null;
+  let code=v.slice(3);if(code==='typed'){code=(spLast||'').trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(code)){toast('房號是 4 個英文或數字。');return spectPick();}}
+  return code;}
+let spLast='';document.addEventListener('input',e=>{if(e.target&&e.target.id==='spIn')spLast=e.target.value;});
 function startSpect(){S.spect=true;S.phase='spect';S.co=null;document.body.classList.add('inGame','spect');
-  if(meCh)meCh.root.visible=false;P.x=0;P.z=16;P.ry=Math.PI;CAM.yaw=0;FX.focus={x:0,z:-2,y:46,ly:0,d:20,sp:2};$('spectPanel').hidden=false;spectDraw();netBadge();
+  if(!meCh){meCh=chibi('#888888',0);scene.add(meCh.root);}/* 觀賽者需要一個看不見的鏡頭支點 */meCh.root.visible=false;P.x=0;P.z=16;P.ry=Math.PI;CAM.yaw=0;FX.focus={x:0,z:-2,y:46,ly:0,d:20,sp:2};$('spectPanel').hidden=false;spectDraw();netBadge();
   toast('觀賽模式：右邊看各組進度與選擇。WASD 或搖桿可自由移動鏡頭。',6000);}
-function spectView(v){spectFollow=null;if(v==='top')FX.focus={x:0,z:-2,y:46,ly:0,d:20,sp:2};else FX.focus=null;spectDraw();}
-function spectTick(){if(!S.spect||!spectFollow)return;const r=remote[spectFollow];if(!r){spectFollow=null;return;}FX.focus={x:r.x,z:r.z,y:7,ly:1.6,d:11,sp:2.5};}
-function spectDraw(){if(!S.spect)return;const el=$('spectBody');if(!el)return;
+function spectView(v){if(v==='exit'){location.href=location.pathname+location.search;return;}spectFollow=null;$('spectEye').hidden=true;if(v==='top')FX.focus={x:0,z:-2,y:46,ly:0,d:20,sp:2};else FX.focus=null;spectDraw();}
+function spectTick(){if(!S.spect||!spectFollow)return;if(!remote[spectFollow]&&!players[spectFollow])spectView('top');}
+function spectDraw(){if(!S.spect)return;if(spectFollow)spectEyeDraw();const el=$('spectBody');if(!el)return;
   const list=Object.entries(players).filter(([,p])=>p&&p.co&&CI[p.co]!=null&&p.round!=null);
   const cur=list.reduce((m,[,p])=>Math.max(m,p.round||0),0),rd=ROUNDS[Math.min(cur,ROUNDS.length-1)];
-  $('spectHead').innerHTML=`房間 <b>${esc(S.room)}</b>・${list.length?`第 ${Math.min(cur,ROUNDS.length-1)+1} 回合「${esc(rd.title)}」`:'還沒有組別進場'}`;
+  {const hh=`房間 <b>${esc(S.room)}</b>・${list.length?`第 ${Math.min(cur,ROUNDS.length-1)+1} 回合「${esc(rd.title)}」`:'還沒有組別進場'}`;if($('spectHead').dataset.h!==hh){$('spectHead').innerHTML=hh;$('spectHead').dataset.h=hh;}}
   const rows=list.sort((a,b)=>(b[1].sc||0)-(a[1].sc||0)).map(([id,p])=>{const c=coOf(p.co),r=p.round||0,done=r>=ROUNDS.length,pk=p.picks&&p.picks[r];
     let st;if(done)st='<span class="ok">已完成八回合</span>';else if(pk){const res=resultOf(p.co,pk,r,false);st=`${res.ok?'<span class="ok">✔</span>':'<span class="no">✘</span>'} ${esc(res.txt)}`;}
     else{const ivOut=Object.values(invs||{}).find(v=>v&&v.from===p.co&&v.r===r&&v.st==='p');st=ivOut?`邀 ${esc(coOf(ivOut.to).short)} 合作中…`:'<span class="dim">還在想</span>';}
     const on=p.online&&fresh(p);
     return `<tr data-f="${esc(id)}" class="${on?'':'off'}"><td><i style="background:${c.color}"></i><b>${esc(p.nick||c.short)}</b><small>${esc(c.short)}${on?'':'・離線'}</small></td><td class="num">${done?'結束':r+1}</td><td class="num">${p.sc||0}</td><td class="num">${p.cap??6}</td><td>${st}</td></tr>`;}).join('');
-  el.innerHTML=rows||'<tr><td colspan="5" class="dim">等組別加入這個房間…</td></tr>';}
+  const html=rows||'<tr><td colspan="5" class="dim">等組別加入這個房間…</td></tr>';if(el.innerHTML!==html&&el.dataset.h!==html){el.innerHTML=html;el.dataset.h=html;}}/* 內容沒變就不重畫，點擊才不會被打斷 */
 setInterval(()=>{if(S.spect)spectDraw();},2000);
-$('spectPanel').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-sv]');if(b){spectView(b.dataset.sv);return;}const r=e.target.closest('tr[data-f]');if(r&&remote[r.dataset.f]){spectFollow=r.dataset.f;toast('鏡頭跟著這一組。按「俯瞰全場」或「自由移動」離開。',3000);}});
+/* 同學視角卡：這位同學這回合看到的處境與選項，標出他選了什麼、正解是哪個 */
+function spectEyeDraw(){const el=$('spectEye');const p=players[spectFollow];if(!p||!p.co){el.hidden=true;return;}
+  const c=coOf(p.co),r=Math.min(p.round||0,ROUNDS.length-1),rd=ROUNDS[r],pk=p.picks&&p.picks[r],done=(p.round||0)>=ROUNDS.length;
+  let body='';
+  if(done)body='<p class="dim">這組已經完成八回合。</p>';
+  else if(rd.type==='invest'){const pl=rd.plans[p.co];body=pl.map((x,i)=>{const mine=pk&&pk.plan===i;return `<li class="${mine?'mine':''}"><b>方案${'AB'[i]}・${x.cost} 資本</b>${esc(x.short)}<small>正解：${esc(x.ans)}${mine?`・他判斷：${esc(pk.guess||'')} ${pk.guess===x.ans?'<span class="ok">✔</span>':'<span class="no">✘</span>'}`:''}</small></li>`;}).join('')+(pk&&pk.plan<0?'<li class="mine">這回合不投資</li>':'');body=`<ul>${body}</ul>`;}
+  else if(rd.type==='coop'){const iv=Object.values(invs||{}).filter(v=>v&&v.r===r&&(v.from===p.co||v.to===p.co));
+    body=pk?`<p>${esc(resultOf(p.co,pk,r,false).txt)}</p>`:'<p class="dim">還在找合作夥伴</p>';
+    if(iv.length)body+='<ul>'+iv.map(v=>`<li>${v.from===p.co?`邀 ${esc(coOf(v.to).short)}`:`被 ${esc(coOf(v.from).short)} 邀`}・${v.st==='p'?'等回覆':v.st==='ok'?'成立':v.st==='no'?'拒絕':'取消'}</li>`).join('')+'</ul>';}
+  else{const d=rd.data[p.co],ch=pk&&Array.isArray(pk.ch)?pk.ch:[];body='<ul>'+d.opts.map((o,k)=>`<li class="${ch.includes(k)?'mine':''}${k===d.best?' best':''}"><b>${esc(o.s)}</b>${esc(o.a)}${k===d.best?'<small>★ 正解</small>':''}${ch.includes(k)?`<small>← 他選這個 ${k===d.best?'<span class="ok">✔</span>':'<span class="no">✘</span>'}</small>`:''}</li>`).join('')+'</ul>'+(pk&&!ch.length?'<p class="dim">時間到，沒有選。</p>':'');}
+  const sit=sitOf(p.co,r);
+  const h2=`<div class="se-h"><i style="background:${c.color}"></i><b>${esc(p.nick||c.short)}</b><span>${esc(c.name)}・第 ${r+1} 回合・${pk?'已送出':'還在想'}</span><button data-sv="top">✕</button></div>${sit?`<p class="sit">${esc(sit)}</p>`:''}${body}`;if(el.dataset.h!==h2){el.innerHTML=h2;el.dataset.h=h2;}el.hidden=false;}
+$('spectPanel').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-sv]');if(b){spectView(b.dataset.sv);return;}const r=e.target.closest('tr[data-f]');if(r&&players[r.dataset.f]){spectFollow=r.dataset.f;FX.focus=null;if(!remote[spectFollow])toast('這組目前離線，先顯示他們的選擇。',3000);spectEyeDraw();}});
 $('spectPanel').addEventListener('pointerdown',e=>e.stopPropagation());
+$('spectEye').addEventListener('click',e=>{e.stopPropagation();if(e.target.closest('[data-sv]'))spectView('top');});$('spectEye').addEventListener('pointerdown',e=>e.stopPropagation());
 
 /* ───────── 大廳 ───────── */
 let pickedCo=null,lobbyTab='overview';
@@ -1483,7 +1518,7 @@ function renderLobby(){if(!$("cover").hidden||S.phase!=="lobby")return;
       <div class="adv"><div class="t"><b>★ ${a.name}</b><span>${a.shuo}</span></div>${a.text}<i class="why">${a.shuo}：${a.why}</i></div></button>`;}).join('');
   const entry=`<div class="pane">
     <div class="lbl">組名</div><div class="inrow"><input class="txt" id="nickIn" maxlength="12" placeholder="例如：第五組" value="${esc(S.nick||lsGet('six-nick')||'')}"></div>
-    ${online?`<div class="lbl">房間</div><div class="inrow"><input class="txt code" id="roomIn" maxlength="4" placeholder="房號" value="${esc(S.room)}" autocomplete="off"><button class="btn ghost" data-v="join">加入</button><button class="btn ghost" data-v="newroom">開新房間</button><button class="btn ghost" data-v="spect" title="老師用：只看不玩">老師觀賽</button></div>
+    ${online?`<div class="lbl">房間</div><div class="inrow"><input class="txt code" id="roomIn" maxlength="4" placeholder="房號" value="${esc(S.room)}" autocomplete="off"><button class="btn ghost" data-v="join">加入</button><button class="btn ghost" data-v="newroom">開新房間</button><button class="btn ghost" data-v="spect" title="老師用：只看不玩">👀 觀賽模式</button></div>
     <p class="note" style="font-size:13.5px;padding:10px 14px">${roomRef?`你在房間 <b class="num">${esc(S.room)}</b>・線上 ${humans().length} 組。把房號告訴其他組，大家進同一間就能一起玩。`:`第一組按「開新房間」，再把 4 碼房號告訴其他組。${LAST_ROOM?`<br><button class="btn ghost" data-v="rejoin" style="margin-top:8px;padding:6px 14px;font-size:13px">回到上次的房間 ${esc(LAST_ROOM)}</button>`:''}`}</p>`
     :netTried?'<p class="note">目前連不上連線服務，這次是單人模式：其他五家由電腦代打。</p>':'<p class="note">正在連線…</p>'}
     ${resume?`<div class="note task">你上次在這個房間玩到 <b>第 ${(mine.round||0)+1} 回合</b>（${esc(coOf(mine.co).name)}，${mine.sc||0} 分）。<div class="btns" style="margin-top:8px"><button class="btn" data-v="resume">繼續上次進度</button></div></div>`:''}
@@ -1504,7 +1539,7 @@ async function onLobby(v){
   if(v&&v.startsWith('co:')){pickedCo=v.slice(3);renderLobby();return;}
   if(v==='newroom'){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let k=0;k<5;k++){code='S'+Array.from({length:3},()=>A[Math.floor(Math.random()*A.length)]).join('');const s=await db.ref('rooms/'+code+'/players').get();if(!s.exists())break;}joinRoom(code);renderLobby();return;}
   if(v==='rejoin'&&LAST_ROOM){joinRoom(LAST_ROOM);renderLobby();return;}
-  if(v==='spect'){const code=($('roomIn').value||'').trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(code)){toast('先輸入要觀賽的 4 碼房號。');renderLobby();return;}joinRoom(code,true);startSpect();return;}
+  if(v==='spect'){const code=await spectPick();if(code){joinRoom(code,true);startSpect();}else renderLobby();return;}
   if(v==='join'){const code=($('roomIn').value||'').trim().toUpperCase();if(!/^[A-Z0-9]{4}$/.test(code)){toast('房號是 4 個英文或數字。');renderLobby();return;}joinRoom(code);renderLobby();return;}
   if(v==='resume'){const m=players[uid];S.co=m.co;S.nick=m.nick||S.nick;S.cap=m.cap??6;S.sc=m.sc||0;S.round=m.round||0;S.advUsed=!!m.advUsed;S.loan=!!m.loan;S.picks={};if(m.picks)Object.keys(m.picks).forEach(k=>{if(m.picks[k])S.picks[k]=m.picks[k];});
     startGame(true);return;}
