@@ -1432,7 +1432,7 @@ function onPlayers(){netBadge();if(S.phase==='lobby')renderLobby();
   for(const id in remote){if(!humans().some(([k])=>k===id)){scene.remove(remote[id].ch.root);delete remote[id];}}
   checkWait();}
 let lastPub=0,pubPos=[0,0];
-function pubPos2(t){if(!meRef||S.phase==='lobby'||t-lastPub<0.2)return;if(Math.hypot(P.x-pubPos[0],P.z-pubPos[1])<0.08)return;lastPub=t;pubPos=[P.x,P.z];meRef.update({x:+P.x.toFixed(2),z:+P.z.toFixed(2),ry:+P.ry.toFixed(2)}).catch(()=>{});}
+function pubPos2(t){if(!meRef||S.phase==='lobby'||t-lastPub<0.1)return;if(Math.hypot(P.x-pubPos[0],P.z-pubPos[1])<0.08)return;lastPub=t;pubPos=[P.x,P.z];meRef.update({x:+P.x.toFixed(2),z:+P.z.toFixed(2),ry:+P.ry.toFixed(2)}).catch(()=>{});}
 
 /* ───────── 老師觀賽模式：只看不玩，看得到每組的選擇 ───────── */
 let spectFollow=null;
@@ -3180,7 +3180,7 @@ function loop(){
   const dt=Math.min(0.05,raw),t=clock.elapsedTime;if(raw<0.5)tuneQuality(raw);
   const moving=stepPlayer(dt);
   if(meCh){meCh.root.position.set(P.x,P.y,P.z);meCh.root.rotation.y=P.ry;animChar(meCh,dt,moving&&P.grounded,t,P.run);if(plumb){plumb.rotation.y=t*1.6;plumb.position.y=4.1+Math.sin(t*2.2)*0.12;}}
-  for(const id in remote){const r=remote[id];const dx=r.tx-r.x,dz=r.tz-r.z;const mv=Math.hypot(dx,dz)>0.05;r.x+=dx*Math.min(1,dt*8);r.z+=dz*Math.min(1,dt*8);if(mv)r.ry=Math.atan2(dx,dz);r.ch.root.position.set(r.x,H(r.x,r.z),r.z);r.ch.root.rotation.y=r.ry;animChar(r.ch,dt,mv,t);}
+  for(const id in remote){const r=remote[id];const dx=r.tx-r.x,dz=r.tz-r.z;const mv=Math.hypot(dx,dz)>0.05;r.x+=dx*Math.min(1,dt*12);r.z+=dz*Math.min(1,dt*12);if(mv)r.ry=Math.atan2(dx,dz);r.ch.root.position.set(r.x,H(r.x,r.z),r.z);r.ch.root.rotation.y=r.ry;animChar(r.ch,dt,mv,t);}
   wanderProf(dt);spectTick();
   NPCS.forEach(n=>{if(n.ch&&n.ch.root.visible)animChar(n.ch,dt,!!n.moving,t);if(n.bang&&n.bang.visible)n.bang.position.y=4.9+Math.abs(Math.sin(t*3+(n.k||0)))*0.35;});
   for(const k in FX.houseBang){const b=FX.houseBang[k];if(b.visible)b.position.y=11.65+Math.abs(Math.sin(t*3))*0.4;}
