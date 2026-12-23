@@ -110,6 +110,8 @@ button{font-family:var(--f);color:inherit}
 #card .spList{display:grid;gap:8px}#card .spRoom{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;text-align:left;border:2px solid #e8dcc4;background:#fffaf0;border-radius:14px;padding:10px 14px;cursor:pointer;font:inherit}#card .spRoom:hover{border-color:#2b7a66}#card .spRoom b{grid-row:span 2;font-size:22px;align-self:center;color:#2b7a66}#card .spRoom small{color:#8a7f6a}
 #spectPanel{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));z-index:8;width:min(560px,94vw);max-height:78vh;overflow:auto;background:rgba(255,253,246,.96);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.2);padding:12px 14px;font-size:14px;color:#2b2a25}
 #spectPanel[hidden]{display:none}
+@media(min-width:1900px){#spectPanel,#spectEye{zoom:1.1}}@media(min-width:2300px){#spectPanel,#spectEye{zoom:1.25}}@media(min-width:3000px){#spectPanel,#spectEye{zoom:1.6}}
+@media(max-width:640px){#spectPanel{font-size:12.5px;padding:10px}#spectPanel table{table-layout:fixed;min-width:0;font-size:inherit}#spectPanel th:nth-child(4),#spectPanel td:nth-child(4){display:none}#spectPanel td,#spectPanel th{padding:5px 4px;white-space:normal;overflow-wrap:anywhere}#spectPanel th:nth-child(1){width:30%}#spectPanel th:nth-child(2),#spectPanel th:nth-child(3){width:13%}#spectEye{font-size:12.5px;max-height:44vh}}
 #spectPanel .sp-top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}#spectPanel .sp-top b{font-size:16px}
 #spectPanel table{width:100%;border-collapse:collapse}#spectPanel th{font-size:12px;color:#8a7f6a;text-align:left;padding:4px 6px;border-bottom:1px solid #eadfc9}
 #spectPanel td{padding:7px 6px;border-bottom:1px solid #f1e8d6;vertical-align:top}#spectPanel td.num{text-align:center;font-weight:700}
@@ -1438,9 +1440,9 @@ let spectFollow=null;
 async function spectPick(){if(!db){toast('還沒連上連線服務，稍等幾秒再按。');return null;}
   let rooms=[];try{const snap=await db.ref('rooms').once('value');const all=snap.val()||{};const now=Date.now()+tOff;
     rooms=Object.entries(all).map(([code,rm])=>{const ps=Object.values((rm&&rm.players)||{}).filter(p=>p&&p.co&&p.round!=null);const live=ps.filter(p=>p.online&&p.seen&&now-p.seen<10*60000);
-      return {code,ps,live,round:ps.reduce((m,p)=>Math.max(m,p.round||0),0),last:ps.reduce((m,p)=>Math.max(m,p.seen||0),0)};}).filter(x=>x.live.length).sort((a,b)=>b.last-a.last);}catch(e){}
-  const list=rooms.length?rooms.map(x=>`<button class="spRoom" data-v="sw:${esc(x.code)}"><b class="num">${esc(x.code)}</b><span>${x.live.length} 組在線・第 ${Math.min(x.round,ROUNDS.length-1)+1} 回合</span><small>${x.ps.map(p=>esc(p.nick||coOf(p.co).short)).join('、')}</small></button>`).join('')
-    :'<p class="note">目前沒有正在進行的房間。學生開好房間、選好公司進場後，再按「重新整理」。</p>';
+      return {code,ps,live,round:ps.reduce((m,p)=>Math.max(m,p.round||0),0),last:ps.reduce((m,p)=>Math.max(m,p.seen||0),0)};}).filter(x=>x.live.length).sort((a,b)=>b.last-a.last);}catch(e){rooms=null;/* 資料庫規則不開放列出所有房間，只能輸入房號 */}
+  const list=rooms&&rooms.length?rooms.map(x=>`<button class="spRoom" data-v="sw:${esc(x.code)}"><b class="num">${esc(x.code)}</b><span>${x.live.length} 組在線・第 ${Math.min(x.round,ROUNDS.length-1)+1} 回合</span><small>${x.ps.map(p=>esc(p.nick||coOf(p.co).short)).join('、')}</small></button>`).join('')
+    :rooms?'<p class="note">目前沒有正在進行的房間。學生開好房間、選好公司進場後，再按「重新整理」。</p>':'<p class="note">請輸入學生的 4 碼房號（在學生畫面右上角）。</p>';
   const v=await card({top:'觀賽模式',title:'選擇要觀賽的房間'},HOSTC,`<div class="spList">${list}</div>
     <div class="inrow" style="margin-top:12px"><input class="txt code" id="spIn" maxlength="4" placeholder="或輸入房號" autocomplete="off"><button class="btn ghost" data-v="sw:typed">觀賽</button></div>`,[['重新整理','again','ghost'],['回大廳','back','ghost']]);
   if(v==='again')return spectPick();
